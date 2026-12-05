@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Tirage au sort du Père Noël secret : chacun offre à une personne tirée au hasard, sans que personne d'autre ne le sache. Tout se passe dans votre navigateur.">
+    <meta name="color-scheme" content="light dark">
+    <title>CadeauSecret – tirage du Père Noël secret</title>
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#names">Aller au formulaire</a>
+    <div class="prefs" role="group" aria-label="Préférences d'affichage">
+      <button type="button" id="a11y" class="icon-btn" aria-label="Accessibilité" aria-haspopup="dialog"></button>
+      <button type="button" id="theme" class="icon-btn" aria-label="Thème : Auto" data-theme="system"></button>
+    </div>
+    <header class="top">
+      <h1>CadeauSecret</h1>
+      <p class="summary">Tirage du Père Noël secret : chacun offre un cadeau à une personne tirée au hasard.</p>
+    </header>
+
+    <main>
+      <div id="alert" role="alert"></div>
+
+      <form id="draw-form" novalidate>
+        <div class="field">
+          <label class="field-label" for="names">Participants</label>
+          <textarea id="names" rows="8" autocomplete="off" aria-describedby="names-hint"></textarea>
+          <p id="names-hint" class="hint">Un prénom par ligne, 3 au minimum.</p>
+        </div>
+        <div class="field">
+          <label class="field-label" for="exclusions">Paires à éviter (facultatif)</label>
+          <textarea id="exclusions" rows="3" autocomplete="off" aria-describedby="exclusions-hint"></textarea>
+          <p id="exclusions-hint" class="hint">Une paire par ligne, sous la forme « Alice - Bob » (espaces autour du tiret). Les deux personnes ne se tireront pas l'une l'autre, par exemple un couple.</p>
+        </div>
+        <button type="submit" class="btn primary">Tirer au sort</button>
+      </form>
+
+      <p id="status" role="status" class="count"></p>
+      <noscript><p class="box">Le tirage demande JavaScript pour fonctionner.</p></noscript>
+
+      <section id="results" class="box" aria-labelledby="results-title" hidden>
+        <h2 id="results-title" tabindex="-1">Résultat du tirage</h2>
+        <p>Passez l'appareil : chacun affiche son propre tirage, le referme, puis le passe à la personne suivante.</p>
+        <ul id="draws" class="draws"></ul>
+      </section>
+
+      <section class="box" aria-labelledby="h-privacy">
+        <h2 id="h-privacy">Vos données</h2>
+        <p>Le tirage se fait dans votre navigateur : aucun nom n'est envoyé nulle part. La liste saisie est gardée dans cet appareil pour le prochain tirage ; le résultat, lui, n'est jamais enregistré.</p>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <p>Version <span class="app-version">dev</span> · <a href="https://github.com/douzeEnsemble/CadeauSecret">Code source</a></p>
+    </footer>
+
+    <dialog id="reveal-dialog" aria-labelledby="reveal-title">
+      <div class="dialog-body">
+        <h2 id="reveal-title">Tirage</h2>
+        <p id="reveal-text"></p>
+        <form method="dialog">
+          <button type="submit" class="btn">Fermer</button>
+        </form>
+      </div>
+    </dialog>
+
+    <dialog id="a11y-dialog" aria-labelledby="a11y-title">
+      <div class="dialog-body">
+        <h2 id="a11y-title">Accessibilité</h2>
+        <ul class="options">
+          <li>
+            <label class="option">
+              <input type="checkbox" data-pref="largeText">
+              <span><strong>Texte plus grand</strong><small>Agrandit textes, icônes et zones cliquables.</small></span>
+            </label>
+          </li>
+          <li>
+            <label class="option">
+              <input type="checkbox" data-pref="highContrast">
+              <span><strong>Contraste élevé</strong><small>Renforce le contraste des textes et des bordures.</small></span>
+            </label>
+          </li>
+          <li>
+            <label class="option">
+              <input type="checkbox" data-pref="reduceMotion">
+              <span><strong>Réduire les animations</strong><small>Coupe les transitions et les animations.</small></span>
+            </label>
+          </li>
+        </ul>
+        <form method="dialog">
+          <button type="submit" class="btn">Fermer</button>
+        </form>
+      </div>
+    </dialog>
+  </body>
+</html>

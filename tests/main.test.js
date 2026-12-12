@@ -7,7 +7,7 @@ describe('main', () => {
     const getRandomValues = vi.spyOn(crypto, 'getRandomValues');
     HTMLDialogElement.prototype.showModal = vi.fn();
     await import('../js/main.js');
-    document.getElementById('theme').click();
+    document.querySelector('[value="light"]').click();
     expect(localStorage.getItem('cs-theme')).toBe('light');
 
     document.getElementById('names').value = 'Alice\nBob\nChloé';

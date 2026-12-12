@@ -45,7 +45,7 @@ L'apparence suit la famille douzeEnsemble, dont la référence est le `DESIGN.md
 ## Accessibilité
 
 Cible WCAG 2.2 AA (A11Y-01 à 11). Choix à connaître, avec leur raison :
-- Tiroir « Accessibilité » et thème Auto / Clair / Sombre en groupe fixe en bas à droite, premier dans l'ordre de tabulation (A11Y-11). Les boîtes (réglages et tirage) sont des `<dialog>` natifs : focus piégé, Échap, retour du focus au déclencheur gérés par le navigateur.
+- Un seul bouton en haut à droite ouvre « Apparence et accessibilité » (thème Auto / Clair / Sombre et trois réglages), premier dans l'ordre de tabulation (A11Y-11). Les boîtes (réglages et tirage) sont des `<dialog>` natifs : focus piégé, Échap, retour du focus au déclencheur gérés par le navigateur.
 - Le résultat s'annonce par `role="status"` (présent dès le chargement) et reçoit le focus (titre `tabindex="-1"`) ; une erreur passe par `role="alert"`, le champ fautif porte `aria-invalid="true"` et reçoit le focus, la saisie est conservée (A11Y-08).
 - Couleur jamais seule : une erreur est écrite et bordée, pas seulement colorée.
 - Écarts connus et revue manuelle (A11Y-10) : `doc/accessibilite.md`.

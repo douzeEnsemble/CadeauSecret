@@ -167,14 +167,12 @@ h1 {
   color: var(--mut);
 }
 
-/* Préférences : boutons à part, fixés en bas à droite (marge d'encoche respectée). */
+/* Réglages : un seul bouton en haut à droite (marge d'encoche respectée). */
 .prefs {
-  position: fixed;
+  position: absolute;
+  top: calc(1rem + env(safe-area-inset-top));
   right: max(1rem, env(safe-area-inset-right));
-  bottom: max(1rem, env(safe-area-inset-bottom));
   z-index: 10;
-  display: flex;
-  gap: 0.5rem;
 }
 
 button,
@@ -185,7 +183,7 @@ textarea {
   color: var(--fg);
 }
 
-/* Boutons d'icône : cible de 44 px, icône tirée de data-theme ou de l'id. */
+/* Boutons d'icône : cible de 44 px, icône en masque CSS. */
 .icon-btn {
   display: grid;
   place-items: center;
@@ -237,10 +235,7 @@ textarea {
   border-color: var(--primary);
 }
 
-#a11y::before { mask-image: url("img/icons/accessibility.svg"); }
-#theme[data-theme="system"]::before { mask-image: url("img/icons/theme-auto.svg"); }
-#theme[data-theme="light"]::before { mask-image: url("img/icons/sun.svg"); }
-#theme[data-theme="dark"]::before { mask-image: url("img/icons/moon.svg"); }
+.prefs::before { mask-image: url("img/icons/theme-auto.svg"); }
 
 @media (forced-colors: active) {
   .icon-btn::before {
@@ -343,7 +338,7 @@ textarea[aria-invalid] {
   margin: 0;
 }
 
-/* Boîte de dialogue des réglages d'accessibilité (<dialog> natif). */
+/* Boîtes de dialogue (<dialog> natif). */
 dialog {
   width: min(28rem, calc(100vw - 2rem));
   padding: 0;
@@ -364,6 +359,51 @@ dialog::backdrop {
 .dialog-body h2 {
   margin: 0 0 0.75rem;
   font-size: 1.2rem;
+}
+
+.themes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25rem;
+  margin: 0 0 0.75rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: 2rem;
+}
+
+.themes label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  border-radius: 2rem;
+  cursor: pointer;
+}
+
+.themes input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.themes label:has(input:checked) {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
+}
+
+.themes label:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+  .themes label:has(input:checked) {
+    outline: 2px solid CanvasText;
+  }
 }
 
 .options {
@@ -388,13 +428,8 @@ dialog::backdrop {
   accent-color: var(--primary);
 }
 
-.option strong,
-.option small {
+.option strong {
   display: block;
-}
-
-.option small {
-  color: var(--mut);
 }
 
 .btn {

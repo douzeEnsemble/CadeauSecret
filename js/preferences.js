@@ -5,22 +5,12 @@ const A11Y_KEY = 'cs-a11y';
 
 // « system » est le thème par défaut : toute autre valeur y retombe.
 const FORCED_THEMES = ['light', 'dark'];
-const NEXT_THEME = { system: 'light', light: 'dark', dark: 'system' };
-const THEME_LABELS = { system: 'Auto', light: 'Clair', dark: 'Sombre' };
 
 export const A11Y_KEYS = ['largeText', 'highContrast', 'reduceMotion'];
 
 export function readTheme(storage) {
   const stored = readItem(storage, THEME_KEY);
   return FORCED_THEMES.includes(stored) ? stored : 'system';
-}
-
-export function nextTheme(theme) {
-  return NEXT_THEME[theme];
-}
-
-export function themeLabel(theme) {
-  return THEME_LABELS[theme];
 }
 
 // « Auto » : aucun attribut, la préférence du système décide (prefers-color-scheme).

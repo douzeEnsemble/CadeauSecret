@@ -12,10 +12,7 @@
   </head>
   <body>
     <a class="skip-link" href="#names">Aller au formulaire</a>
-    <div class="prefs" role="group" aria-label="Préférences d'affichage">
-      <button type="button" id="a11y" class="icon-btn" aria-label="Accessibilité" aria-haspopup="dialog"></button>
-      <button type="button" id="theme" class="icon-btn" aria-label="Thème : Auto" data-theme="system"></button>
-    </div>
+    <button type="button" id="prefs" class="icon-btn prefs" aria-label="Apparence et accessibilité" aria-haspopup="dialog"></button>
     <header class="top">
       <a class="monogram" href="https://www.douzeensemble.fr/"><img src="img/monogramme.svg" width="64" height="64" alt="Site douzeEnsemble"></a>
       <h1>CadeauSecret</h1>
@@ -68,26 +65,32 @@
       </div>
     </dialog>
 
-    <dialog id="a11y-dialog" aria-labelledby="a11y-title">
+    <dialog id="prefs-dialog" aria-labelledby="prefs-title">
       <div class="dialog-body">
-        <h2 id="a11y-title">Accessibilité</h2>
+        <h2 id="prefs-title">Apparence et accessibilité</h2>
+        <fieldset class="themes">
+          <legend class="sr-only">Thème</legend>
+          <label><input type="radio" name="theme" value="system"><span>Auto</span></label>
+          <label><input type="radio" name="theme" value="light"><span>Clair</span></label>
+          <label><input type="radio" name="theme" value="dark"><span>Sombre</span></label>
+        </fieldset>
         <ul class="options">
           <li>
             <label class="option">
               <input type="checkbox" data-pref="largeText">
-              <span><strong>Texte plus grand</strong><small>Agrandit textes, icônes et zones cliquables.</small></span>
+              <span><strong>Texte plus grand</strong></span>
             </label>
           </li>
           <li>
             <label class="option">
               <input type="checkbox" data-pref="highContrast">
-              <span><strong>Contraste élevé</strong><small>Renforce le contraste des textes et des bordures.</small></span>
+              <span><strong>Contraste élevé</strong></span>
             </label>
           </li>
           <li>
             <label class="option">
               <input type="checkbox" data-pref="reduceMotion">
-              <span><strong>Réduire les animations</strong><small>Coupe les transitions et les animations.</small></span>
+              <span><strong>Réduire les animations</strong></span>
             </label>
           </li>
         </ul>

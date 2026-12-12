@@ -3,12 +3,10 @@ import {
   A11Y_KEYS,
   applyA11y,
   applyTheme,
-  nextTheme,
   readA11y,
   readTheme,
   saveA11y,
   saveTheme,
-  themeLabel,
 } from '../js/preferences.js';
 
 const fakeStorage = (initial = {}) => {
@@ -30,18 +28,6 @@ describe('thème', () => {
     expect(readTheme(fakeStorage({ 'cs-theme': 'rose' }))).toBe('system');
     expect(readTheme(fakeStorage())).toBe('system');
     expect(readTheme(null)).toBe('system');
-  });
-
-  it('passe de Auto à Clair, Sombre, puis Auto', () => {
-    expect(nextTheme('system')).toBe('light');
-    expect(nextTheme('light')).toBe('dark');
-    expect(nextTheme('dark')).toBe('system');
-  });
-
-  it('nomme chaque thème', () => {
-    expect(themeLabel('system')).toBe('Auto');
-    expect(themeLabel('light')).toBe('Clair');
-    expect(themeLabel('dark')).toBe('Sombre');
   });
 
   it('pose data-theme, sauf en Auto', () => {

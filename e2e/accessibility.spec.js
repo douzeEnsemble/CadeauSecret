@@ -44,10 +44,11 @@ test('axe : aucune violation avec une erreur affichée', async ({ page }) => {
 test('axe : aucune violation avec le thème forcé clair puis sombre', async ({ page }) => {
   await ready(page);
   await drawFor(page);
-  await page.getByRole('button', { name: 'Thème : Auto' }).click();
+  await page.getByRole('button', { name: 'Apparence et accessibilité' }).click();
+  await page.getByRole('radio', { name: 'Clair' }).check();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   expect(await violations(page)).toEqual([]);
-  await page.getByRole('button', { name: 'Thème : Clair' }).click();
+  await page.getByRole('radio', { name: 'Sombre' }).check();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   expect(await violations(page)).toEqual([]);
 });
@@ -55,8 +56,8 @@ test('axe : aucune violation avec le thème forcé clair puis sombre', async ({ 
 test('axe : aucune violation avec contraste élevé et texte plus grand', async ({ page }) => {
   await ready(page);
   await drawFor(page);
-  await page.getByRole('button', { name: 'Accessibilité' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Accessibilité' });
+  await page.getByRole('button', { name: 'Apparence et accessibilité' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Apparence et accessibilité' });
   await dialog.getByRole('checkbox', { name: /Contraste élevé/ }).check();
   await dialog.getByRole('checkbox', { name: /Texte plus grand/ }).check();
   expect(await violations(page)).toEqual([]);
@@ -117,10 +118,10 @@ test('clavier : la boîte du tirage garde le focus, se ferme avec Échap et le r
 
 test('clavier : la boîte d’accessibilité garde le focus, se ferme avec Échap et le rend', async ({ page }) => {
   await ready(page);
-  const trigger = page.getByRole('button', { name: 'Accessibilité' });
+  const trigger = page.getByRole('button', { name: 'Apparence et accessibilité' });
   await trigger.focus();
   await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Accessibilité' });
+  const dialog = page.getByRole('dialog', { name: 'Apparence et accessibilité' });
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
@@ -129,8 +130,8 @@ test('clavier : la boîte d’accessibilité garde le focus, se ferme avec Écha
 
 test('clavier : le bouton Fermer et un clic sur le fond ferment la boîte', async ({ page }) => {
   await ready(page);
-  const trigger = page.getByRole('button', { name: 'Accessibilité' });
-  const dialog = page.getByRole('dialog', { name: 'Accessibilité' });
+  const trigger = page.getByRole('button', { name: 'Apparence et accessibilité' });
+  const dialog = page.getByRole('dialog', { name: 'Apparence et accessibilité' });
   await trigger.click();
   await dialog.getByRole('button', { name: 'Fermer' }).click();
   await expect(dialog).toBeHidden();
@@ -214,7 +215,7 @@ test('reflow : texte plus grand à 320 px, la page ne défile toujours pas en ho
   await page.setViewportSize({ width: 320, height: 640 });
   await ready(page);
   await drawFor(page);
-  await page.getByRole('button', { name: 'Accessibilité' }).click();
+  await page.getByRole('button', { name: 'Apparence et accessibilité' }).click();
   await page.getByRole('checkbox', { name: /Texte plus grand/ }).check();
   await page.keyboard.press('Escape');
   const overflow = await page.evaluate(
@@ -226,7 +227,7 @@ test('reflow : texte plus grand à 320 px, la page ne défile toujours pas en ho
 test('cibles : les boutons principaux font au moins 44 px', async ({ page }) => {
   await ready(page);
   await drawFor(page);
-  for (const name of ['Accessibilité', 'Thème : Auto', 'Tirer au sort', 'Voir le tirage de Alice']) {
+  for (const name of ['Apparence et accessibilité', 'Tirer au sort', 'Voir le tirage de Alice']) {
     const box = await page.getByRole('button', { name }).boundingBox();
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
@@ -235,11 +236,11 @@ test('cibles : les boutons principaux font au moins 44 px', async ({ page }) => 
 
 test('mouvement : « réduire les animations » coupe les transitions', async ({ page }) => {
   await ready(page);
-  await page.getByRole('button', { name: 'Accessibilité' }).click();
+  await page.getByRole('button', { name: 'Apparence et accessibilité' }).click();
   await page.getByRole('checkbox', { name: /Réduire les animations/ }).check();
   await expect(page.locator('html')).toHaveAttribute('data-reduce-motion', '');
   const duration = await page
-    .getByRole('button', { name: 'Thème : Auto' })
+    .getByRole('button', { name: 'Apparence et accessibilité' })
     .evaluate((node) => getComputedStyle(node).transitionDuration);
   expect(duration).toBe('0s');
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);

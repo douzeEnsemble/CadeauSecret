@@ -18,3 +18,15 @@ describe('main', () => {
     expect(getRandomValues).toHaveBeenCalled();
   });
 });
+
+describe('monogramme douzeEnsemble', () => {
+  it('mène au site et porte un nom accessible', () => {
+    const doc = new DOMParser().parseFromString(
+      readFileSync('index.html', 'utf8'),
+      'text/html',
+    );
+    const link = doc.querySelector('a.monogram');
+    expect(link.getAttribute('href')).toBe('https://www.douzeensemble.fr/');
+    expect(link.querySelector('img').getAttribute('alt')).toBe('Site douzeEnsemble');
+  });
+});

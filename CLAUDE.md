@@ -4,6 +4,10 @@ CadeauSecret (dépôt `douzeEnsemble/CadeauSecret`) : générateur de tirage du 
 
 Interface, commentaires et messages de commit en français.
 
+## Design
+
+L'apparence suit la famille douzeEnsemble, dont la référence est le `DESIGN.md` du dépôt `Website` : neutres communs, un seul accent (rouge, `--accent` / `--primary`), titres en Bricolage Grotesque auto-hébergée (`fonts/`), cartes à filet supérieur, boutons pilule (rempli pour la seule action principale), préférences en bas à droite, monogramme « dE » (`img/monogramme.svg`). Une couleur se déclare une seule fois avec `light-dark()`.
+
 ## Commandes
 
 - `npm run lint` : ESLint (`lint:js`), Stylelint (`lint:css`), html-validate (`lint:html`), dependency-cruiser (`lint:arch`).

@@ -43,11 +43,82 @@ export function init(doc, { storage, random, baseUrl, hash, clipboard, loadPeer 
   names.value = state.names;
   exclusions.value = state.exclusions;
 
+  const status = $('status');
+  const submitButton = $('draw-submit');
+  const redraw = $('redraw-dialog');
+  // Un tirage a été montré (QR code ou affichage) : en refaire un le rendrait caduc.
+  let shared = false;
+  let pending = null;
+
   const fail = (message, field) => {
     results.hidden = true;
+    status.textContent = '';
     alert.textContent = message;
     field.setAttribute('aria-invalid', 'true');
     field.focus();
+  };
+
+  const button = (label, onClick, name) => {
+    const element = doc.createElement('button');
+    element.type = 'button';
+    element.className = 'btn';
+    element.textContent = label;
+    element.setAttribute('aria-label', name);
+    element.addEventListener('click', onClick);
+    return element;
+  };
+
+  // Une ligne par personne : son prénom une fois, puis ses deux façons de voir son tirage.
+  const row = (giver, receiver) => {
+    const item = doc.createElement('li');
+    const name = doc.createElement('span');
+    name.className = 'draw-name';
+    name.textContent = giver;
+    const seen = doc.createElement('span');
+    seen.className = 'draw-seen';
+    seen.textContent = 'déjà vu';
+    seen.hidden = true;
+    const markSeen = () => {
+      shared = true;
+      seen.hidden = false;
+    };
+    const qrButton = button(
+      'QR code',
+      () => {
+        const url = ticketUrl(baseUrl, giver, receiver);
+        copyUrl = url;
+        $('qr-title').textContent = `QR code de ${giver}`;
+        $('qr-text').textContent = `${giver} scanne ce code avec son téléphone pour voir son tirage.`;
+        $('qr-status').textContent = '';
+        $('qr-code').replaceChildren(createQrSvg(doc, url, `QR code du tirage de ${giver}`));
+        markSeen();
+        qrDialog.showModal();
+      },
+      `QR code de ${giver}`,
+    );
+    const viewButton = button(
+      'Voir',
+      () => {
+        $('reveal-title').textContent = giver;
+        $('reveal-text').textContent = `${giver} offre un cadeau à ${receiver}.`;
+        markSeen();
+        reveal.showModal();
+      },
+      `Voir le tirage de ${giver}`,
+    );
+    viewButton.classList.add('quiet');
+    item.append(name, seen, qrButton, viewButton);
+    return item;
+  };
+
+  const show = (result) => {
+    list.replaceChildren(...result.map(([giver, receiver]) => row(giver, receiver)));
+    shared = false;
+    submitButton.textContent = 'Refaire un tirage';
+    $('redraw-hint').hidden = false;
+    results.hidden = false;
+    status.textContent = `Tirage effectué pour ${result.length} personnes.`;
+    $('results-title').focus();
   };
 
   $('draw-form').addEventListener('submit', (event) => {
@@ -74,42 +145,21 @@ export function init(doc, { storage, random, baseUrl, hash, clipboard, loadPeer 
       return fail('Aucun tirage possible avec ces paires à éviter : retirez-en une.', exclusions);
     }
 
-    list.replaceChildren(
-      ...result.map(([giver, receiver]) => {
-        const item = doc.createElement('li');
-        const qrButton = button(`QR code de ${giver}`, () => {
-          const url = ticketUrl(baseUrl, giver, receiver);
-          copyUrl = url;
-          $('qr-title').textContent = `QR code de ${giver}`;
-          $('qr-text').textContent = `${giver} scanne ce code avec son téléphone pour voir son tirage.`;
-          $('qr-status').textContent = '';
-          $('qr-code').replaceChildren(createQrSvg(doc, url, `QR code du tirage de ${giver}`));
-          qrDialog.showModal();
-        });
-        const viewButton = button(`Voir le tirage de ${giver}`, () => {
-          $('reveal-title').textContent = giver;
-          $('reveal-text').textContent = `${giver} offre un cadeau à ${receiver}.`;
-          reveal.showModal();
-        });
-        item.append(qrButton, viewButton);
-        return item;
-      }),
-    );
-    results.hidden = false;
-    $('status').textContent = `Tirage effectué pour ${result.length} personnes.`;
-    $('results-title').focus();
+    if (shared) {
+      pending = result;
+      redraw.showModal();
+      return;
+    }
+    show(result);
   });
 
-  const button = (label, onClick) => {
-    const element = doc.createElement('button');
-    element.type = 'button';
-    element.className = 'btn';
-    element.textContent = label;
-    element.addEventListener('click', onClick);
-    return element;
-  };
+  $('redraw-confirm').addEventListener('click', () => {
+    redraw.close();
+    show(pending);
+    pending = null;
+  });
 
-  for (const dialog of [reveal, qrDialog]) {
+  for (const dialog of [reveal, qrDialog, redraw]) {
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) dialog.close();
     });
@@ -133,7 +183,7 @@ function initTicket(doc, hash) {
   const ticket = readTicket(hash);
   if (ticket === null) {
     $('alert').textContent =
-      'Ce lien est incomplet ou abîmé. Demandez son QR code à la personne qui a fait le tirage.';
+      'Ce lien est incomplet ou abîmé. Demande son QR code à la personne qui a fait le tirage.';
     $('restart').hidden = false;
     return;
   }
@@ -146,7 +196,7 @@ function initRoomLink(doc, { hash, storage, random, loadPeer }) {
   hideOrganizer(doc);
   const code = readRoomCode(hash);
   if (code === null) {
-    $('alert').textContent = 'Ce lien de salle est incomplet ou abîmé. Demandez-le à l’organisateur.';
+    $('alert').textContent = 'Ce lien de salle est incomplet ou abîmé. Demande-le à l’organisateur.';
     $('restart').hidden = false;
     return;
   }

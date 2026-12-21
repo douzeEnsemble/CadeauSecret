@@ -9,6 +9,7 @@ import { readJson, writeItem } from './store.js';
 export const MAX_CODE_ATTEMPTS = 5;
 
 const LOAD_ERROR = 'Le mode en direct n’a pas pu se charger : vérifiez votre connexion et réessayez.';
+const GUEST_LOAD_ERROR = 'Le mode en direct n’a pas pu se charger : vérifie ta connexion et réessaie.';
 
 // Côté organisateur : ouvre la salle, affiche son code et son QR code, liste les inscrits, lance le tirage.
 export function initHost(doc, { loadPeer, random, baseUrl, clipboard }) {
@@ -168,15 +169,15 @@ export function initGuest(doc, { loadPeer, random, storage, code, showTicket }) 
     try {
       Peer = await loadPeer();
     } catch {
-      return fail(LOAD_ERROR);
+      return fail(GUEST_LOAD_ERROR);
     }
     const peer = new Peer();
     peer.on('error', (error) => {
       if (mine !== current) return;
       fail(
         error.type === 'peer-unavailable'
-          ? 'Cette salle est introuvable ou fermée. Vérifiez le lien auprès de l’organisateur.'
-          : `Connexion impossible (${error.type}). Réessayez.`,
+          ? 'Cette salle est introuvable ou fermée. Vérifie le lien auprès de l’organisateur.'
+          : `Connexion impossible (${error.type}). Réessaie.`,
       );
     });
     peer.on('open', () => {
@@ -188,7 +189,7 @@ export function initGuest(doc, { loadPeer, random, storage, code, showTicket }) 
       // Fermeture après l'inscription et avant le tirage : le téléphone a perdu la salle.
       connection.on('close', () => {
         if (mine === current && $('guest-form').hidden && !$('guest').hidden) {
-          status('Connexion perdue. Rechargez la page pour vous reconnecter.');
+          status('Connexion perdue. Recharge la page pour te reconnecter.');
         }
       });
     });
@@ -198,7 +199,7 @@ export function initGuest(doc, { loadPeer, random, storage, code, showTicket }) 
     const type = data?.type;
     if (type === 'joined') {
       writeItem(storage, key, JSON.stringify({ name, token }));
-      status(`Bonjour ${name}, vous êtes inscrit·e. Gardez cette page ouverte : votre tirage arrive quand l’organisateur le lance.`);
+      status(`Bonjour ${name}, tu es inscrit·e. Garde cette page ouverte : ton tirage arrive quand l’organisateur le lance.`);
     } else if (type === 'rejected') {
       writeItem(storage, key, JSON.stringify({ token }));
       status('');
@@ -216,7 +217,7 @@ export function initGuest(doc, { loadPeer, random, storage, code, showTicket }) 
     field.removeAttribute('aria-invalid');
     const name = field.value.trim();
     if (name === '') {
-      alert.textContent = 'Saisissez votre prénom.';
+      alert.textContent = 'Saisis ton prénom.';
       field.setAttribute('aria-invalid', 'true');
       field.focus();
       return;

@@ -39,8 +39,9 @@ const fill = (names, exclusions = '') => {
   $('exclusions').value = exclusions;
 };
 const allButtons = () => [...doc.querySelectorAll('#draws button')];
-const buttons = () => allButtons().filter((button) => button.textContent.startsWith('Voir'));
-const qrButtons = () => allButtons().filter((button) => button.textContent.startsWith('QR code'));
+const buttons = () => allButtons().filter((button) => button.textContent === 'Voir');
+const qrButtons = () => allButtons().filter((button) => button.textContent === 'QR code');
+const names = (list) => list.map((button) => button.getAttribute('aria-label'));
 const saved = () => JSON.parse(storage.data['cs-state']);
 
 beforeEach(() => {
@@ -93,12 +94,12 @@ describe('tirage', () => {
     expect($('results').hidden).toBe(true);
     submit();
     expect($('results').hidden).toBe(false);
-    expect(buttons().map((button) => button.textContent)).toEqual([
+    expect(names(buttons())).toEqual([
       'Voir le tirage de Alice',
       'Voir le tirage de Bob',
       'Voir le tirage de Chloé',
     ]);
-    expect(buttons().every((button) => button.type === 'button' && button.className === 'btn')).toBe(true);
+    expect(buttons().every((button) => button.type === 'button' && button.classList.contains('btn'))).toBe(true);
     expect($('status').textContent).toBe('Tirage effectué pour 3 personnes.');
     expect($('alert').textContent).toBe('');
     expect(focus).toHaveBeenCalledTimes(1);
@@ -162,7 +163,7 @@ describe('tirage', () => {
     submit();
     fill('D\nE\nF\nG');
     submit();
-    expect(buttons().map((button) => button.textContent)).toEqual([
+    expect(names(buttons())).toEqual([
       'Voir le tirage de D',
       'Voir le tirage de E',
       'Voir le tirage de F',
@@ -266,6 +267,122 @@ describe('erreurs', () => {
   });
 });
 
+describe('statut après une erreur', () => {
+  it('retire « Tirage effectué » quand le tirage suivant est refusé', () => {
+    start();
+    fill('A\nB\nC');
+    submit();
+    expect($('status').textContent).toBe('Tirage effectué pour 3 personnes.');
+    fill('A\nB');
+    submit();
+    expect($('status').textContent).toBe('');
+    expect($('alert').textContent).not.toBe('');
+  });
+});
+
+describe('une ligne par personne', () => {
+  it('affiche le prénom une fois, puis « QR code » et « Voir », nommés pour les lecteurs d’écran', () => {
+    start();
+    fill('Alice\nBob\nChloé');
+    submit();
+    const [first] = doc.querySelectorAll('#draws li');
+    expect(first.querySelector('.draw-name').textContent).toBe('Alice');
+    expect([...first.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['QR code', 'Voir']);
+    expect(first.querySelector('.quiet').textContent).toBe('Voir');
+    expect(first.querySelector('.draw-seen').hidden).toBe(true);
+  });
+
+  it('marque « déjà vu » une personne dont le tirage a été montré, par QR code ou par affichage', () => {
+    start();
+    fill('Alice\nBob\nChloé');
+    submit();
+    const seen = [...doc.querySelectorAll('.draw-seen')];
+    click(qrButtons()[0]);
+    click(buttons()[1]);
+    expect(seen.map((mark) => mark.hidden)).toEqual([false, false, true]);
+    expect(seen[0].textContent).toBe('déjà vu');
+  });
+});
+
+describe('refaire un tirage', () => {
+  it('propose « Refaire un tirage » et prévient que les QR codes montrés seront caducs', () => {
+    start();
+    expect($('draw-submit').textContent).toBe('Tirer au sort');
+    expect($('redraw-hint').hidden).toBe(true);
+    fill('A\nB\nC');
+    submit();
+    expect($('draw-submit').textContent).toBe('Refaire un tirage');
+    expect($('redraw-hint').hidden).toBe(false);
+  });
+
+  it('refait le tirage sans question tant que personne n’a rien vu', () => {
+    start();
+    fill('A\nB\nC');
+    submit();
+    fill('D\nE\nF');
+    submit();
+    expect($('redraw-dialog').hasAttribute('open')).toBe(false);
+    expect(names(buttons())).toEqual(['Voir le tirage de D', 'Voir le tirage de E', 'Voir le tirage de F']);
+  });
+
+  it('demande confirmation quand un tirage a été montré, et garde l’ancien si on refuse', () => {
+    start();
+    fill('A\nB\nC');
+    submit();
+    click(qrButtons()[0]);
+    fill('D\nE\nF');
+    submit();
+    expect($('redraw-dialog').hasAttribute('open')).toBe(true);
+    expect(names(buttons())).toEqual(['Voir le tirage de A', 'Voir le tirage de B', 'Voir le tirage de C']);
+    $('redraw-dialog').dispatchEvent(new Event('close'));
+    expect(names(buttons())).toEqual(['Voir le tirage de A', 'Voir le tirage de B', 'Voir le tirage de C']);
+  });
+
+  it('refait le tirage à la confirmation, avec la liste saisie, et repart sans rien de montré', () => {
+    start();
+    fill('A\nB\nC');
+    submit();
+    click(buttons()[0]);
+    fill('D\nE\nF\nG');
+    submit();
+    click($('redraw-confirm'));
+    expect($('redraw-dialog').hasAttribute('open')).toBe(false);
+    expect(names(buttons())).toEqual([
+      'Voir le tirage de D',
+      'Voir le tirage de E',
+      'Voir le tirage de F',
+      'Voir le tirage de G',
+    ]);
+    expect($('status').textContent).toBe('Tirage effectué pour 4 personnes.');
+    fill('H\nI\nJ');
+    submit();
+    expect($('redraw-dialog').hasAttribute('open')).toBe(false);
+    expect(names(buttons())).toHaveLength(3);
+  });
+
+  it('un clic sur le fond de la boîte la ferme', () => {
+    start();
+    fill('A\nB\nC');
+    submit();
+    click(buttons()[0]);
+    submit();
+    click($('redraw-dialog'));
+    expect($('redraw-dialog').hasAttribute('open')).toBe(false);
+  });
+
+  it('redemande encore si le tirage suivant a échoué entre-temps', () => {
+    start();
+    fill('A\nB\nC');
+    submit();
+    click(buttons()[0]);
+    fill('A\nB');
+    submit();
+    fill('A\nB\nC\nD');
+    submit();
+    expect($('redraw-dialog').hasAttribute('open')).toBe(true);
+  });
+});
+
 describe('QR code de chaque participant', () => {
   const draws = (names = 'Alice\nBob\nChloé\nDavid') => {
     start();
@@ -279,14 +396,14 @@ describe('QR code de chaque participant', () => {
 
   it('propose, pour chaque personne, un bouton « QR code de … » à côté de « Voir le tirage de … »', () => {
     draws('Alice\nBob\nChloé');
-    expect(qrButtons().map((button) => button.textContent)).toEqual([
+    expect(names(qrButtons())).toEqual([
       'QR code de Alice',
       'QR code de Bob',
       'QR code de Chloé',
     ]);
-    expect([...doc.querySelectorAll('#draws li')].map((item) => item.children.length)).toEqual([2, 2, 2]);
-    expect(allButtons().every((button) => button.type === 'button' && button.className === 'btn')).toBe(true);
-    expect(doc.querySelector('#draws li').children[0].textContent).toBe('QR code de Alice');
+    expect([...doc.querySelectorAll('#draws li')].map((item) => item.querySelectorAll('button').length)).toEqual([2, 2, 2]);
+    expect(allButtons().every((button) => button.type === 'button' && button.classList.contains('btn'))).toBe(true);
+    expect(doc.querySelector('#draws li').querySelector('button').textContent).toBe('QR code');
   });
 
   it('ouvre la boîte avec le QR code du lien de cette personne', () => {
@@ -447,7 +564,7 @@ describe('page ouverte par le lien d’un participant', () => {
     for (const hash of ['#t=', '#t=***', '#t=bm9uIGpzb24']) {
       start({ hash });
       expect($('alert').textContent).toBe(
-        'Ce lien est incomplet ou abîmé. Demandez son QR code à la personne qui a fait le tirage.',
+        'Ce lien est incomplet ou abîmé. Demande son QR code à la personne qui a fait le tirage.',
       );
       expect($('restart').hidden).toBe(false);
       expect($('ticket').hidden).toBe(true);

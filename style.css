@@ -139,12 +139,7 @@ main,
 }
 
 .top {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  padding-block: 4.5rem 1rem;
+  padding-block: 1rem 0.5rem;
 }
 
 h1,
@@ -163,15 +158,21 @@ h1 {
 }
 
 .summary {
+  max-width: 42rem;
   margin: 0;
   color: var(--mut);
+}
+
+.lead {
+  max-width: 65ch;
+  margin: 0.5rem 0 0;
 }
 
 /* Réglages : un seul bouton en haut à droite (marge d'encoche respectée). */
 .prefs {
   position: absolute;
   top: calc(1rem + env(safe-area-inset-top));
-  right: max(1rem, env(safe-area-inset-right));
+  right: max(1rem, env(safe-area-inset-right), calc((100vw - 75rem) / 2 + 1rem));
   z-index: 10;
 }
 
@@ -206,12 +207,11 @@ textarea {
   mask-size: contain;
 }
 
-/* Monogramme douzeEnsemble, lien vers le site. */
+/* Monogramme douzeEnsemble, lien vers le site : dans la colonne, au-dessus du titre. */
 .monogram {
-  position: absolute;
-  top: 1.25rem;
-  left: 1rem;
+  display: block;
   width: 2.25rem;
+  margin-bottom: 1rem;
   height: 2.25rem;
   border-radius: 0.5rem;
   box-shadow: 0 0 0 1px var(--line);
@@ -286,6 +286,12 @@ textarea {
   resize: vertical;
 }
 
+/* Texte d'exemple : plus clair que la saisie, mais au moins 4,5:1 (bordure de champ). */
+::placeholder {
+  color: var(--ctl);
+  opacity: 1;
+}
+
 input[aria-invalid],
 textarea[aria-invalid] {
   border: 2px solid var(--err);
@@ -322,18 +328,66 @@ textarea[aria-invalid] {
 }
 
 .draws {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0;
+  margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
 }
 
+/* Une ligne par personne : prénom à gauche, actions à droite. */
 .draws li {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
+  padding-block: 0.4rem;
+  border-top: 1px solid var(--line);
+}
+
+.draw-name {
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.draw-seen {
+  color: var(--mut);
+  font-size: 0.85rem;
+}
+
+/* « Voir » : l'action de repli, sans contour tant qu'on ne la survole pas. */
+.btn.quiet {
+  border-color: transparent;
+  padding-inline: 0.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.btn.quiet:hover,
+.btn.quiet:focus-visible {
+  border-color: var(--line);
+}
+
+/* Détail repliable (confidentialité). */
+summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+summary::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentcolor;
+  border-bottom: 2px solid currentcolor;
+  transform: rotate(-45deg);
+}
+
+details[open] > summary::before {
+  transform: rotate(45deg);
 }
 
 .ticket-result {
@@ -495,4 +549,10 @@ dialog::backdrop {
 .btn.primary:hover,
 .btn.primary:focus-visible {
   background: color-mix(in srgb, var(--primary) 85%, var(--fg));
+}
+
+
+/* Les actions restent à droite, que « déjà vu » soit affiché ou non. */
+.draws li .btn:first-of-type {
+  margin-left: auto;
 }

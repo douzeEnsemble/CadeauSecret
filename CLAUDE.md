@@ -80,6 +80,8 @@ Cible WCAG 2.2 AA (A11Y-01 à 11). Choix à connaître, avec leur raison :
 - **Séparateur des paires** : « Alice - Bob » avec des espaces autour du tiret, pour ne pas couper « Jean-Paul ». Deux participants au même prénom (casse ignorée) sont refusés.
 - **Importmap** : une valeur doit commencer par `./`, `../` ou `/` (`vendor/…` seul est refusé et casse toute la page). jsdom ne lit pas les importmaps : seul l'e2e le voit.
 - **Noms dans les tests** : « Alice » et « Bob » figurent dans l'aide de la page (« Alice - Bob »). Un test qui vérifie qu'un nom *n'est pas* affiché en prend d'autres.
+- **Tu et vous** : l'organisateur est vouvoyé, le participant (page d'un QR code, salle rejointe, erreurs de salle) est tutoyé. Les messages partagés par les deux rôles ont une version par rôle (`LOAD_ERROR` / `GUEST_LOAD_ERROR`).
+- **Refaire un tirage** : le lien d'un QR code porte le tirage, donc en refaire un rend caducs les liens déjà montrés. Dès qu'un QR code ou un « Voir » a été ouvert, `app.js` demande confirmation (`redraw-dialog`) ; le bouton s'appelle alors « Refaire un tirage » et la ligne de la personne porte « déjà vu ». Les boutons d'une ligne affichent « QR code » et « Voir », leur nom accessible (`aria-label`) garde le prénom.
 - **Focus de départ** : sur la page d'un participant le titre a le focus, donc la première touche Tab mène au bouton « Voir mon tirage ».
 - **Chemins** : tout est relatif (`img/…`, `url("img/icons/…")` dans le CSS), car Pages sert le site sous `/<dépôt>/`. Un `/` en tête casse le déploiement.
 - **Tab dans un `<dialog>` modal** : à la fin de la boîte, le focus sort vers le navigateur (`document.body`), pas vers la page, qui est inerte. Les e2e l'acceptent, ils refusent un focus sur la page.

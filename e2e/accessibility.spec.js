@@ -17,7 +17,10 @@ async function ready(page) {
 async function drawFor(page, names = 'Alice\nBob\nChloé\nDavid', exclusions = '') {
   await page.getByRole('textbox', { name: 'Participants' }).fill(names);
   await page.getByRole('textbox', { name: /Paires à éviter/ }).fill(exclusions);
-  await page.getByRole('button', { name: 'Tirer au sort' }).click();
+  await page.getByRole('button', { name: /^(Tirer au sort|Refaire un tirage)$/ }).click();
+  // Un tirage déjà montré demande confirmation avant d'être refait.
+  const confirm = page.getByRole('button', { name: 'Refaire le tirage' });
+  if (await confirm.isVisible()) await confirm.click();
 }
 
 test('axe : aucune violation sur la page', async ({ page }) => {
@@ -32,6 +35,22 @@ test('axe : aucune violation avec le résultat affiché et la boîte du tirage o
   await page.getByRole('button', { name: 'Voir le tirage de Alice' }).click();
   await expect(page.getByRole('dialog', { name: 'Alice' })).toBeVisible();
   expect(await violations(page)).toEqual([]);
+});
+
+test('refaire un tirage montré demande confirmation, accessible au clavier', async ({ page }) => {
+  await ready(page);
+  await drawFor(page);
+  await page.getByRole('button', { name: 'Voir le tirage de Alice' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.draw-seen:visible')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Refaire un tirage' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Refaire le tirage ?' });
+  await expect(dialog).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Refaire un tirage' })).toBeFocused();
+  await expect(page.locator('.draw-seen:visible')).toHaveCount(1);
 });
 
 test('axe : aucune violation avec une erreur affichée', async ({ page }) => {
@@ -354,7 +373,7 @@ test('reflow : texte plus grand à 320 px, la page ne défile toujours pas en ho
 test('cibles : les boutons principaux font au moins 44 px', async ({ page }) => {
   await ready(page);
   await drawFor(page);
-  for (const name of ['Apparence et accessibilité', 'Tirer au sort', 'Voir le tirage de Alice', 'QR code de Alice']) {
+  for (const name of ['Apparence et accessibilité', 'Refaire un tirage', 'Voir le tirage de Alice', 'QR code de Alice']) {
     const box = await page.getByRole('button', { name }).boundingBox();
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
@@ -467,7 +486,7 @@ test.describe('mode en direct', () => {
       await guest.bringToFront();
       await expect(guest.getByRole('heading', { name: 'Rejoindre le tirage' })).toBeFocused();
       if (guests.length === 0) expect(await violations(guest)).toEqual([]);
-      await guest.getByRole('textbox', { name: 'Votre prénom' }).fill(name);
+      await guest.getByRole('textbox', { name: 'Ton prénom' }).fill(name);
       await guest.getByRole('button', { name: 'Rejoindre' }).click();
       await expect(guest.locator('#guest-status')).toContainText(`Bonjour ${name}`);
       guests.push(guest);

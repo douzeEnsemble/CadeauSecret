@@ -36,7 +36,7 @@
         <h2 id="guest-title" tabindex="-1">Rejoindre le tirage</h2>
         <form id="guest-form" novalidate>
           <div class="field">
-            <label class="field-label" for="guest-name">Votre prénom</label>
+            <label class="field-label" for="guest-name">Ton prénom</label>
             <input id="guest-name" type="text" maxlength="40" autocomplete="given-name">
           </div>
           <button type="submit" class="btn primary">Rejoindre</button>
@@ -45,18 +45,20 @@
       </section>
 
       <div id="organizer">
+      <p class="lead">Tout le monde est là ? Saisissez les prénoms, puis montrez à chacun son QR code. Chacun chez soi, sur son téléphone ? Ouvrez plutôt <a href="#live-title">une salle en direct</a>.</p>
       <form id="draw-form" novalidate>
         <div class="field">
           <label class="field-label" for="names">Participants</label>
-          <textarea id="names" rows="8" autocomplete="off" aria-describedby="names-hint"></textarea>
+          <textarea id="names" rows="8" autocomplete="off" aria-describedby="names-hint" placeholder="Alice&#10;Bob&#10;Camille"></textarea>
           <p id="names-hint" class="hint">Un prénom par ligne, 3 au minimum.</p>
         </div>
         <div class="field">
           <label class="field-label" for="exclusions">Paires à éviter (facultatif)</label>
-          <textarea id="exclusions" rows="3" autocomplete="off" aria-describedby="exclusions-hint"></textarea>
+          <textarea id="exclusions" rows="3" autocomplete="off" aria-describedby="exclusions-hint" placeholder="Alice - Bob"></textarea>
           <p id="exclusions-hint" class="hint">Une paire par ligne, sous la forme « Alice - Bob » (espaces autour du tiret). Les deux personnes ne se tireront pas l'une l'autre, par exemple un couple.</p>
         </div>
-        <button type="submit" class="btn primary">Tirer au sort</button>
+        <button type="submit" id="draw-submit" class="btn primary" aria-describedby="redraw-hint">Tirer au sort</button>
+        <p id="redraw-hint" class="hint" hidden>Refaire un tirage remplace celui-ci : les QR codes déjà montrés ne seront plus valables.</p>
       </form>
 
       <p id="status" role="status" class="count"></p>
@@ -64,13 +66,13 @@
 
       <section id="results" class="box" aria-labelledby="results-title" hidden>
         <h2 id="results-title" tabindex="-1">Résultat du tirage</h2>
-        <p>Montrez à chaque personne son QR code : elle le scanne avec son téléphone et voit son tirage, et seulement le sien. Sans téléphone, affichez son tirage ici et passez l'appareil.</p>
+        <p>Montrez à chaque personne son QR code : elle le scanne avec son téléphone et voit son tirage, et seulement le sien. Sans téléphone, utilisez « Voir » et passez l'appareil.</p>
         <ul id="draws" class="draws"></ul>
       </section>
 
       <section id="live" class="box" aria-labelledby="live-title">
         <h2 id="live-title">Mode en direct</h2>
-        <p>Chacun s'inscrit depuis son téléphone en scannant un QR code, puis reçoit son tirage sur son appareil quand vous lancez le tirage. Gardez cette page ouverte pendant toute la séance.</p>
+        <p>Chacun s'inscrit en scannant un QR code, puis reçoit son tirage sur son téléphone quand vous le lancez. Gardez cette page ouverte pendant toute la séance.</p>
         <button type="button" id="live-open" class="btn">Ouvrir une salle</button>
         <div id="live-room" hidden>
           <h3 id="live-room-title" tabindex="-1">Salle ouverte</h3>
@@ -94,9 +96,13 @@
 
       <section class="box" aria-labelledby="h-privacy">
         <h2 id="h-privacy">Vos données</h2>
-        <p>Le tirage se fait dans votre navigateur : aucun nom n'est envoyé nulle part. La liste saisie est gardée dans cet appareil pour le prochain tirage ; le résultat, lui, n'est jamais enregistré.</p>
-        <p>Le lien de chaque QR code contient le tirage de cette personne, dans la partie du lien que le navigateur n'envoie à aucun serveur. Quiconque a ce lien peut lire ce tirage : ne le partagez pas.</p>
-        <p>En mode en direct, les prénoms voyagent directement entre les appareils, chiffrés, et ne passent par aucun serveur de ce site. Un service public de mise en relation (PeerJS) voit seulement le code de la salle et les adresses réseau des appareils, et des serveurs relais publics peuvent faire passer le trafic chiffré. Le résultat n'est jamais enregistré par l'organisateur ; le participant garde son prénom et un jeton dans son appareil pour retrouver son tirage s'il recharge la page.</p>
+        <p>Tout se passe dans votre navigateur : aucun nom n'est envoyé à un serveur, et le résultat du tirage n'est jamais enregistré.</p>
+        <details>
+          <summary>Le détail : liste gardée, QR codes, mode en direct</summary>
+          <p>La liste saisie est gardée dans cet appareil pour le prochain tirage ; le résultat, lui, n'est jamais enregistré.</p>
+          <p>Le lien de chaque QR code contient le tirage de cette personne, dans la partie du lien que le navigateur n'envoie à aucun serveur. Quiconque a ce lien peut lire ce tirage : ne le partagez pas.</p>
+          <p>En mode en direct, les prénoms voyagent directement entre les appareils, chiffrés, et ne passent par aucun serveur de ce site. Un service public de mise en relation (PeerJS) voit seulement le code de la salle et les adresses réseau des appareils, et des serveurs relais publics peuvent faire passer le trafic chiffré. Le résultat n'est jamais enregistré par l'organisateur ; le participant garde son prénom et un jeton dans son appareil pour retrouver son tirage s'il recharge la page.</p>
+        </details>
       </section>
       </div>
     </main>
@@ -119,12 +125,26 @@
       <div class="dialog-body">
         <h2 id="qr-title">QR code</h2>
         <p id="qr-text"></p>
+        <p class="hint">Ne montrez ce code qu'à cette personne : il contient son tirage.</p>
         <div id="qr-code" class="qr"></div>
         <p id="qr-status" role="status" class="hint"></p>
         <div class="dialog-actions">
           <button type="button" id="qr-copy" class="btn">Copier le lien</button>
           <form method="dialog">
             <button type="submit" class="btn">Fermer</button>
+          </form>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="redraw-dialog" aria-labelledby="redraw-title">
+      <div class="dialog-body">
+        <h2 id="redraw-title">Refaire le tirage ?</h2>
+        <p>Des tirages ont déjà été montrés. Un nouveau tirage les rend caducs : il faudra les remontrer à tout le monde.</p>
+        <div class="dialog-actions">
+          <button type="button" id="redraw-confirm" class="btn primary">Refaire le tirage</button>
+          <form method="dialog">
+            <button type="submit" class="btn">Garder le tirage</button>
           </form>
         </div>
       </div>

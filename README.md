@@ -1,5 +1,7 @@
 # CadeauSecret
 
+En ligne : https://cadeausecret.douzeensemble.app/
+
 Tirage au sort du Père Noël secret (Secret Santa) : on saisit les participants (et, si besoin, des paires à ne pas tirer entre elles, comme un couple), puis chaque personne scanne **son QR code** avec son téléphone et voit son tirage, et seulement le sien (sans téléphone : copie du lien, ou affichage sur l'appareil).
 
 - **Mode en direct** : l'organisateur ouvre une salle (code et QR code), les participants s'inscrivent depuis leur téléphone, puis chacun reçoit son tirage sur son appareil quand l'organisateur le lance. Connexion pair à pair (WebRTC, PeerJS) : l'onglet de l'organisateur doit rester ouvert.

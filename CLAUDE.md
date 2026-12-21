@@ -60,7 +60,7 @@ Cible WCAG 2.2 AA (A11Y-01 à 11). Choix à connaître, avec leur raison :
 
 - `ci.yml` : Linter, Tests unitaires + couverture, Tests fonctionnels (Playwright), Mutation testing, Audit des dépendances, Build de production ; `codeql.yml` (« Analyse »), `audit.yml` et `conventional_commits.yml` en complément. Les noms des checks sont ceux que le ruleset exige.
 - La mutation (un seul job) ne tourne que la nuit (2 h UTC) et en `workflow_dispatch` ; elle est sautée sur PR et push, le check requis passe donc sans elle (MUT-10). Si elle échoue la nuit, corriger dans la PR suivante (GIT-04). `build` garde `if: !failure() && !cancelled()`, sans quoi il serait sauté avec elle.
-- `pages.yml` déploie sur GitHub Pages quand la CI réussit sur `main` (jamais sur un simple push). Pages doit être configuré sur « GitHub Actions » dans les réglages du dépôt.
+- `pages.yml` déploie sur GitHub Pages quand la CI réussit sur `main` (jamais sur un simple push). Pages doit être configuré sur « GitHub Actions » dans les réglages du dépôt. Le site est servi sur le domaine personnalisé `cadeausecret.douzeensemble.app` (réglé dans Pages, « Enforce HTTPS » coché ; aucun fichier `CNAME` dans le dépôt, le déploiement par workflow n'en a pas besoin). L'ancienne adresse `douzeensemble.github.io/CadeauSecret/` redirige vers lui.
 - Ruleset de `main` : `.github/rulesets/main.json` (9 checks : site statique, sans « Vérification des types »), appliqué avec `apply-rulesets.sh` à la demande du propriétaire, **après le premier push de `main`** (GIT-03).
 
 ## Documentation, versionnement et architecture
@@ -83,7 +83,7 @@ Cible WCAG 2.2 AA (A11Y-01 à 11). Choix à connaître, avec leur raison :
 - **Tu et vous** : l'organisateur est vouvoyé, le participant (page d'un QR code, salle rejointe, erreurs de salle) est tutoyé. Les messages partagés par les deux rôles ont une version par rôle (`LOAD_ERROR` / `GUEST_LOAD_ERROR`).
 - **Refaire un tirage** : le lien d'un QR code porte le tirage, donc en refaire un rend caducs les liens déjà montrés. Dès qu'un QR code ou un « Voir » a été ouvert, `app.js` demande confirmation (`redraw-dialog`) ; le bouton s'appelle alors « Refaire un tirage » et la ligne de la personne porte « déjà vu ». Les boutons d'une ligne affichent « QR code » et « Voir », leur nom accessible (`aria-label`) garde le prénom.
 - **Focus de départ** : sur la page d'un participant le titre a le focus, donc la première touche Tab mène au bouton « Voir mon tirage ».
-- **Chemins** : tout est relatif (`img/…`, `url("img/icons/…")` dans le CSS), car Pages sert le site sous `/<dépôt>/`. Un `/` en tête casse le déploiement.
+- **Chemins** : tout est relatif (`img/…`, `url("img/icons/…")` dans le CSS), car le site peut être servi sous `/<dépôt>/` (adresse `github.io`) comme à la racine (domaine personnalisé). Un `/` en tête casse le déploiement.
 - **Tab dans un `<dialog>` modal** : à la fin de la boîte, le focus sort vers le navigateur (`document.body`), pas vers la page, qui est inerte. Les e2e l'acceptent, ils refusent un focus sur la page.
 - **`Stryker disable`** : aucune directive dans le projet ; en ajouter exige la raison écrite à côté.
 

@@ -57,6 +57,55 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = vi.fn();
 });
 
+describe('un seul mode à la fois', () => {
+  it('replie le tirage classique quand la salle s’ouvre, et le rend à sa fermeture', async () => {
+    const host = page();
+    expect(host.$('classic').hidden).toBe(false);
+    expect(host.$('classic-note').hidden).toBe(true);
+    click(host.$('live-open'));
+    await flush();
+    expect(host.$('classic').hidden).toBe(true);
+    expect(host.$('classic-note').hidden).toBe(false);
+    expect(host.$('classic-note').textContent).toContain('Une salle est ouverte');
+    click(host.$('live-close'));
+    expect(host.$('classic').hidden).toBe(false);
+    expect(host.$('classic-note').hidden).toBe(true);
+  });
+
+  it('retire le QR code, le lien, le code et les paires une fois le tirage lancé, et les rend à la salle suivante', async () => {
+    const host = await openRoom();
+    const lines = ['live-code-line', 'live-qr', 'live-copy', 'live-exclusions-field', 'live-start'];
+    expect(lines.map((id) => host.$(id).hidden)).toEqual([false, false, false, false, false]);
+    expect(host.$('live-room-title').textContent).toBe('Salle ouverte');
+    for (const name of ['Alice', 'Bob', 'Chloé']) await guest(host, name);
+    click(host.$('live-start'));
+    expect(lines.map((id) => host.$(id).hidden)).toEqual([true, true, true, true, true]);
+    expect(host.$('live-room-title').textContent).toBe('Tirage lancé');
+    click(host.$('live-close'));
+    click(host.$('live-open'));
+    await flush();
+    expect(lines.map((id) => host.$(id).hidden)).toEqual([false, false, false, false, false]);
+    expect(host.$('live-room-title').textContent).toBe('Salle ouverte');
+  });
+});
+
+describe('attente du participant', () => {
+  it('annonce l’inscription dans le titre et marque le message comme une attente', async () => {
+    const host = await openRoom();
+    const g = await guest(host, 'Alice');
+    expect(g.$('guest-title').textContent).toBe('Tu es inscrit·e');
+    expect(g.$('guest-status').classList.contains('waiting')).toBe(true);
+  });
+
+  it('redevient « Rejoindre le tirage » si l’inscription est refusée', async () => {
+    const host = await openRoom();
+    await guest(host, 'Alice');
+    const twin = await guest(host, 'alice');
+    expect(twin.$('guest-title').textContent).toBe('Rejoindre le tirage');
+    expect(twin.$('guest-status').classList.contains('waiting')).toBe(false);
+  });
+});
+
 describe('salle de l’organisateur', () => {
   it('propose d’ouvrir une salle, fermée au départ', () => {
     const host = page();
@@ -74,7 +123,7 @@ describe('salle de l’organisateur', () => {
     expect(host.$('live-qr').querySelector('svg').getAttribute('role')).toBe('img');
     expect(host.$('live-qr').querySelector('svg').getAttribute('aria-label')).toBe('QR code pour rejoindre la salle');
     expect(host.$('live-count').textContent).toBe('0');
-    expect(host.$('live-status').textContent).toBe('0 inscrit.');
+    expect(host.$('live-announce').textContent).toBe('0 inscrit.');
     expect(host.doc.activeElement).toBeDefined();
   });
 
@@ -198,9 +247,9 @@ describe('inscription et tirage', () => {
   it('liste les inscrits en direct et annonce leur nombre', async () => {
     const host = await openRoom();
     await guest(host, 'Alice');
-    expect(host.$('live-status').textContent).toBe('1 inscrit.');
+    expect(host.$('live-announce').textContent).toBe('1 inscrit.');
     await guest(host, 'Bob');
-    expect(host.$('live-status').textContent).toBe('2 inscrits.');
+    expect(host.$('live-announce').textContent).toBe('2 inscrits.');
     expect([...host.doc.querySelectorAll('#live-people li')].map((li) => li.textContent)).toEqual(['Alice', 'Bob']);
     expect(host.$('live-count').textContent).toBe('2');
   });
@@ -275,6 +324,8 @@ describe('inscription et tirage', () => {
     peer.lastConnection.drop();
     await flush();
     expect(g.$('guest-status').textContent).toBe('Connexion perdue. Recharge la page pour te reconnecter.');
+    expect(g.$('guest-status').classList.contains('waiting')).toBe(false);
+    expect(g.$('guest-title').textContent).toBe('Rejoindre le tirage');
   });
 
   it('ne parle pas de connexion perdue après le tirage, ni après un refus', async () => {

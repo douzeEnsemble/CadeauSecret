@@ -124,10 +124,10 @@ describe('tirage', () => {
     expect($('reveal-dialog').hasAttribute('open')).toBe(true);
     expect($('reveal-title').textContent).toBe('Alice');
     const alice = $('reveal-text').textContent;
-    expect(alice).toMatch(/^Alice offre un cadeau à (Bob|Chloé)\.$/);
+    expect(alice).toMatch(/^Tu offres un cadeau à (Bob|Chloé)\.$/);
     click(second);
     expect($('reveal-title').textContent).toBe('Bob');
-    expect($('reveal-text').textContent).toMatch(/^Bob offre un cadeau à (Alice|Chloé)\.$/);
+    expect($('reveal-text').textContent).toMatch(/^Tu offres un cadeau à (Alice|Chloé)\.$/);
   });
 
   it('chaque participant reçoit une seule fois et personne ne se tire', () => {
@@ -136,7 +136,8 @@ describe('tirage', () => {
     submit();
     const receivers = buttons().map((button) => {
       click(button);
-      const [giver, receiver] = $('reveal-text').textContent.slice(0, -1).split(' offre un cadeau à ');
+      const giver = $('reveal-title').textContent;
+      const receiver = $('reveal-text').querySelector('.receiver').textContent;
       expect(receiver).not.toBe(giver);
       return receiver;
     });
@@ -148,12 +149,12 @@ describe('tirage', () => {
       start({ random: seeded(seed) });
       fill('A\nB\nC\nD', 'A - B');
       submit();
-      const texts = buttons().map((button) => {
+      const receivers = buttons().map((button) => {
         click(button);
-        return $('reveal-text').textContent;
+        return $('reveal-text').querySelector('.receiver').textContent;
       });
-      expect(texts[0]).not.toBe('A offre un cadeau à B.');
-      expect(texts[1]).not.toBe('B offre un cadeau à A.');
+      expect(receivers[0]).not.toBe('B');
+      expect(receivers[1]).not.toBe('A');
     }
   });
 
@@ -275,7 +276,7 @@ describe('le prénom tiré ressort', () => {
     click(buttons()[0]);
     const receiver = $('reveal-text').querySelector('.receiver');
     expect(receiver.tagName).toBe('STRONG');
-    expect($('reveal-text').textContent).toBe(`Alice offre un cadeau à ${receiver.textContent}.`);
+    expect($('reveal-text').textContent).toBe(`Tu offres un cadeau à ${receiver.textContent}.`);
     expect($('reveal-text').querySelector('.sr-only').textContent).toBe('.');
   });
 
@@ -411,7 +412,7 @@ describe('QR code de chaque participant', () => {
   };
   const receiverOf = (index) => {
     click(buttons()[index]);
-    return $('reveal-text').textContent.split(' offre un cadeau à ')[1].slice(0, -1);
+    return $('reveal-text').querySelector('.receiver').textContent;
   };
 
   it('propose, pour chaque personne, un bouton « QR code de … » à côté de « Voir le tirage de … »', () => {

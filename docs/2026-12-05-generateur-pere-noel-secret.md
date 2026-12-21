@@ -29,7 +29,8 @@ Tirer au sort « qui offre à qui » pour un Père Noël secret, sans compte, sa
 - [x] QR code par participant — `js/ticket.js`, `js/qr.js`, `js/app.js`, `index.html`
 - [x] Mode en direct — `js/room.js`, `js/live.js`, `js/peer.js`, `index.html`
 - [x] Documentation — `CLAUDE.md`, `doc/`, `README.md`
-- [ ] Mise en service : premier push de `main`, ruleset (`apply-rulesets.sh`), réglages du dépôt (GIT-08), Pages « GitHub Actions », secret `UPDATE_TOKEN`
+- [x] Mise en service (2026-12-21) : `main` poussée, Pages en « GitHub Actions » (site en ligne, v1.2.0), ruleset `main` appliqué avec `apply-rulesets.sh` (9 checks), `pages.yml` corrigé (`npm ci` avant le build, PR #6)
+- [ ] Secret `UPDATE_TOKEN` : supposé défini au niveau de l'organisation, non vérifié (droits insuffisants)
 - [ ] Revue manuelle au lecteur d'écran (A11Y-10)
 
 ## Vérification

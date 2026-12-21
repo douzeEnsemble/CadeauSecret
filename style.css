@@ -397,6 +397,18 @@ details[open] > summary::before {
   overflow-wrap: anywhere;
 }
 
+/* Le prénom tiré : seul sur sa ligne, grand, à la couleur d'accent. */
+.receiver {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--primary);
+  font-family: var(--font-title);
+  font-size: clamp(2rem, 11vw, 3.25rem);
+  font-weight: 800;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
 .qr svg {
   display: block;
   width: min(100%, 18rem);

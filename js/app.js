@@ -100,7 +100,7 @@ export function init(doc, { storage, random, baseUrl, hash, clipboard, loadPeer 
       'Voir',
       () => {
         $('reveal-title').textContent = giver;
-        $('reveal-text').textContent = `${giver} offre un cadeau à ${receiver}.`;
+        announce(doc, $('reveal-text'), `${giver} offre un cadeau à `, receiver);
         markSeen();
         reveal.showModal();
       },
@@ -214,6 +214,18 @@ function hideOrganizer(doc) {
   doc.getElementById('skip').hidden = true;
 }
 
+// « … offre un cadeau à <Prénom>. » : le prénom tiré ressort, la phrase garde son texte. Le prénom
+// est une donnée non fiable : il passe par textContent, jamais par innerHTML (SEC-05).
+function announce(doc, target, lead, receiver) {
+  const name = doc.createElement('strong');
+  name.className = 'receiver';
+  name.textContent = receiver;
+  const stop = doc.createElement('span');
+  stop.className = 'sr-only';
+  stop.textContent = '.';
+  target.replaceChildren(lead, name, stop);
+}
+
 // Le tirage d'une personne, masqué jusqu'à ce qu'elle le demande.
 function showTicket(doc, giver, receiver) {
   const $ = (id) => doc.getElementById(id);
@@ -226,7 +238,8 @@ function showTicket(doc, giver, receiver) {
     toggle.setAttribute('aria-expanded', String(open));
     toggle.textContent = open ? 'Masquer mon tirage' : 'Voir mon tirage';
     result.hidden = !open;
-    result.textContent = open ? `Tu offres un cadeau à ${receiver}.` : '';
+    if (open) announce(doc, result, 'Tu offres un cadeau à ', receiver);
+    else result.replaceChildren();
   });
   $('ticket-title').focus();
 }

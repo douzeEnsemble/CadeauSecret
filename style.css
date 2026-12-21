@@ -133,14 +133,24 @@ a {
   text-decoration: underline;
 }
 
-/* Mise en page : une seule colonne de lecture, centrée, marges qui respectent les encoches (safe-area). */
+/* Mise en page de la famille (DESIGN.md du dépôt Website) : une colonne centrée de 60rem pour une page à
+   cartes, marge latérale d'au moins 1.25rem qui respecte les encoches (safe-area), texte sur 40rem. */
 .top,
 main,
 .foot {
   width: 100%;
-  max-width: 48rem;
+  max-width: 60rem;
   margin-inline: auto;
-  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  padding-inline: max(1.25rem, env(safe-area-inset-left)) max(1.25rem, env(safe-area-inset-right));
+}
+
+.summary,
+.lead,
+.hint,
+.box > p,
+.field,
+.draws {
+  max-width: 40rem;
 }
 
 .top {
@@ -163,13 +173,11 @@ h1 {
 }
 
 .summary {
-  max-width: 42rem;
   margin: 0;
   color: var(--mut);
 }
 
 .lead {
-  max-width: 65ch;
   margin: 0.5rem 0 0;
 }
 
@@ -177,7 +185,7 @@ h1 {
 .prefs {
   position: absolute;
   top: calc(1rem + env(safe-area-inset-top));
-  right: max(1rem, env(safe-area-inset-right), calc((100vw - 48rem) / 2 + 1rem));
+  right: max(1.25rem, env(safe-area-inset-right), calc((100vw - 60rem) / 2 + 1.25rem));
   z-index: 10;
 }
 
@@ -273,7 +281,6 @@ form#draw-form {
   flex-direction: column;
   gap: 0.25rem;
   min-width: 0;
-  max-width: 100%;
 }
 
 .field-label {

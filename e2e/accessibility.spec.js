@@ -122,7 +122,7 @@ test('clavier : la boîte du tirage garde le focus, se ferme avec Échap et le r
 
   const dialog = page.getByRole('dialog', { name: 'Alice' });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText(/Alice\s+Alice offre un cadeau à (Bob|Chloé|David)\./);
+  await expect(dialog).toContainText(/Alice\s+Tu offres un cadeau à (Bob|Chloé|David)\./);
   for (let i = 0; i < 4; i += 1) {
     await page.keyboard.press('Tab');
     expect(
@@ -166,13 +166,13 @@ test('tirage : chacun offre à une autre personne, chacun reçoit une fois, aucu
   const names = ['Alice', 'Bob', 'Chloé', 'David'];
   await drawFor(page, names.join('\n'));
   await expect(page.getByRole('status')).toHaveText('Tirage effectué pour 4 personnes.');
-  expect(await page.locator('#results').innerText()).not.toContain('offre un cadeau');
+  expect(await page.locator('#results').innerText()).not.toContain('offres un cadeau');
 
   const receivers = [];
   for (const giver of names) {
     await page.getByRole('button', { name: `Voir le tirage de ${giver}` }).click();
     const text = await page.locator('#reveal-text').textContent();
-    const receiver = text.replace(`${giver} offre un cadeau à `, '').replace('.', '');
+    const receiver = text.replace('Tu offres un cadeau à ', '').replace('.', '');
     expect(receiver).not.toBe(giver);
     receivers.push(receiver);
     await page.keyboard.press('Escape');
@@ -186,10 +186,10 @@ test('tirage : une paire à éviter n’est jamais tirée', async ({ page }) => 
   for (let i = 0; i < 6; i += 1) {
     await drawFor(page, 'Alice\nBob\nChloé\nDavid', 'Alice - Bob');
     await page.getByRole('button', { name: 'Voir le tirage de Alice' }).click();
-    await expect(page.locator('#reveal-text')).not.toHaveText('Alice offre un cadeau à Bob.');
+    await expect(page.locator('#reveal-text')).not.toHaveText('Tu offres un cadeau à Bob.');
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Voir le tirage de Bob' }).click();
-    await expect(page.locator('#reveal-text')).not.toHaveText('Bob offre un cadeau à Alice.');
+    await expect(page.locator('#reveal-text')).not.toHaveText('Tu offres un cadeau à Alice.');
     await page.keyboard.press('Escape');
   }
 });
@@ -214,7 +214,7 @@ test.describe('QR code par participant', () => {
     await drawFor(page, names.join('\n'));
     for (const giver of names) {
       await page.getByRole('button', { name: `Voir le tirage de ${giver}` }).click();
-      const shown = (await page.locator('#reveal-text').textContent()).replace(`${giver} offre un cadeau à `, '').replace('.', '');
+      const shown = (await page.locator('#reveal-text').textContent()).replace('Tu offres un cadeau à ', '').replace('.', '');
       await page.keyboard.press('Escape');
 
       const link = await ticketLink(page, giver);

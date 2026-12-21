@@ -164,12 +164,16 @@ h2 {
 }
 
 h1 {
-  margin: 0 0 0.4rem;
+  margin: 0 0 1rem;
   font-size: clamp(1.9rem, 8vw, 3rem);
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.1;
-  color: var(--primary);
+  overflow-wrap: anywhere;
+
+  /* Titre de page de la famille : encre, souligné de l'accent (DESIGN.md du dépôt Website). */
+  text-decoration: underline var(--accent) 0.35rem;
+  text-underline-offset: 0.5rem;
 }
 
 .summary {

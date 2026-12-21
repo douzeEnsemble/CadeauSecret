@@ -171,7 +171,7 @@ test('tirage : chacun offre à une autre personne, chacun reçoit une fois, aucu
   const receivers = [];
   for (const giver of names) {
     await page.getByRole('button', { name: `Voir le tirage de ${giver}` }).click();
-    const text = await page.locator('#reveal-text').innerText();
+    const text = await page.locator('#reveal-text').textContent();
     const receiver = text.replace(`${giver} offre un cadeau à `, '').replace('.', '');
     expect(receiver).not.toBe(giver);
     receivers.push(receiver);
@@ -214,7 +214,7 @@ test.describe('QR code par participant', () => {
     await drawFor(page, names.join('\n'));
     for (const giver of names) {
       await page.getByRole('button', { name: `Voir le tirage de ${giver}` }).click();
-      const shown = (await page.locator('#reveal-text').innerText()).replace(`${giver} offre un cadeau à `, '').replace('.', '');
+      const shown = (await page.locator('#reveal-text').textContent()).replace(`${giver} offre un cadeau à `, '').replace('.', '');
       await page.keyboard.press('Escape');
 
       const link = await ticketLink(page, giver);

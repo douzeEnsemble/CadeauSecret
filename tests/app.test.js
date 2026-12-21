@@ -267,6 +267,26 @@ describe('erreurs', () => {
   });
 });
 
+describe('le prénom tiré ressort', () => {
+  it('le met dans un élément à part, sans changer le texte de la phrase', () => {
+    start();
+    fill('Alice\nBob\nChloé');
+    submit();
+    click(buttons()[0]);
+    const receiver = $('reveal-text').querySelector('.receiver');
+    expect(receiver.tagName).toBe('STRONG');
+    expect($('reveal-text').textContent).toBe(`Alice offre un cadeau à ${receiver.textContent}.`);
+    expect($('reveal-text').querySelector('.sr-only').textContent).toBe('.');
+  });
+
+  it('traite un prénom lu dans un lien comme du texte, jamais comme du HTML', () => {
+    start({ hash: ticketUrl(BASE, 'Alice', '<img src=x onerror=alert(1)>').slice(BASE.length) });
+    click($('ticket-toggle'));
+    expect($('ticket-result').querySelector('.receiver').textContent).toBe('<img src=x onerror=alert(1)>');
+    expect($('ticket-result').querySelector('img')).toBeNull();
+  });
+});
+
 describe('statut après une erreur', () => {
   it('retire « Tirage effectué » quand le tirage suivant est refusé', () => {
     start();

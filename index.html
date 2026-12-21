@@ -8,10 +8,12 @@
     <title>CadeauSecret – tirage du Père Noël secret</title>
     <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
+    <!-- Le générateur de QR code est copié dans vendor/ à la construction (scripts/build-site.js). -->
+    <script type="importmap">{ "imports": { "qrcode-generator": "./vendor/qrcode.mjs" } }</script>
     <script type="module" src="js/main.js"></script>
   </head>
   <body>
-    <a class="skip-link" href="#names">Aller au formulaire</a>
+    <a id="skip" class="skip-link" href="#names">Aller au formulaire</a>
     <button type="button" id="prefs" class="icon-btn prefs" aria-label="Apparence et accessibilité" aria-haspopup="dialog"></button>
     <header class="top">
       <a class="monogram" href="https://www.douzeensemble.fr/"><img src="img/monogramme.svg" width="64" height="64" alt="Site douzeEnsemble"></a>
@@ -21,7 +23,28 @@
 
     <main>
       <div id="alert" role="alert"></div>
+      <p id="restart" hidden><a href="./">Faire un nouveau tirage</a></p>
 
+      <section id="ticket" class="box" aria-labelledby="ticket-title" hidden>
+        <h2 id="ticket-title" tabindex="-1">Ton tirage</h2>
+        <p id="ticket-intro"></p>
+        <button type="button" id="ticket-toggle" class="btn primary" aria-expanded="false" aria-controls="ticket-result">Voir mon tirage</button>
+        <p id="ticket-result" class="ticket-result" hidden></p>
+      </section>
+
+      <section id="guest" class="box" aria-labelledby="guest-title" hidden>
+        <h2 id="guest-title" tabindex="-1">Rejoindre le tirage</h2>
+        <form id="guest-form" novalidate>
+          <div class="field">
+            <label class="field-label" for="guest-name">Votre prénom</label>
+            <input id="guest-name" type="text" maxlength="40" autocomplete="given-name">
+          </div>
+          <button type="submit" class="btn primary">Rejoindre</button>
+        </form>
+        <p id="guest-status" role="status"></p>
+      </section>
+
+      <div id="organizer">
       <form id="draw-form" novalidate>
         <div class="field">
           <label class="field-label" for="names">Participants</label>
@@ -41,14 +64,41 @@
 
       <section id="results" class="box" aria-labelledby="results-title" hidden>
         <h2 id="results-title" tabindex="-1">Résultat du tirage</h2>
-        <p>Passez l'appareil : chacun affiche son propre tirage, le referme, puis le passe à la personne suivante.</p>
+        <p>Montrez à chaque personne son QR code : elle le scanne avec son téléphone et voit son tirage, et seulement le sien. Sans téléphone, affichez son tirage ici et passez l'appareil.</p>
         <ul id="draws" class="draws"></ul>
+      </section>
+
+      <section id="live" class="box" aria-labelledby="live-title">
+        <h2 id="live-title">Mode en direct</h2>
+        <p>Chacun s'inscrit depuis son téléphone en scannant un QR code, puis reçoit son tirage sur son appareil quand vous lancez le tirage. Gardez cette page ouverte pendant toute la séance.</p>
+        <button type="button" id="live-open" class="btn">Ouvrir une salle</button>
+        <div id="live-room" hidden>
+          <h3 id="live-room-title" tabindex="-1">Salle ouverte</h3>
+          <p>Code de la salle : <strong id="live-code" class="live-code"></strong></p>
+          <div id="live-qr" class="qr"></div>
+          <button type="button" id="live-copy" class="btn">Copier le lien</button>
+          <p id="live-status" role="status" class="hint"></p>
+          <h4 id="live-people-title">Inscrits (<span id="live-count">0</span>)</h4>
+          <ul id="live-people" class="people" aria-labelledby="live-people-title"></ul>
+          <div class="field">
+            <label class="field-label" for="live-exclusions">Paires à éviter (facultatif)</label>
+            <textarea id="live-exclusions" rows="3" autocomplete="off" aria-describedby="live-exclusions-hint"></textarea>
+            <p id="live-exclusions-hint" class="hint">Une paire par ligne, « Alice - Bob », avec deux personnes inscrites.</p>
+          </div>
+          <div class="dialog-actions">
+            <button type="button" id="live-start" class="btn primary">Lancer le tirage</button>
+            <button type="button" id="live-close" class="btn">Fermer la salle</button>
+          </div>
+        </div>
       </section>
 
       <section class="box" aria-labelledby="h-privacy">
         <h2 id="h-privacy">Vos données</h2>
         <p>Le tirage se fait dans votre navigateur : aucun nom n'est envoyé nulle part. La liste saisie est gardée dans cet appareil pour le prochain tirage ; le résultat, lui, n'est jamais enregistré.</p>
+        <p>Le lien de chaque QR code contient le tirage de cette personne, dans la partie du lien que le navigateur n'envoie à aucun serveur. Quiconque a ce lien peut lire ce tirage : ne le partagez pas.</p>
+        <p>En mode en direct, les prénoms voyagent directement entre les appareils, chiffrés, et ne passent par aucun serveur de ce site. Un service public de mise en relation (PeerJS) voit seulement le code de la salle et les adresses réseau des appareils, et des serveurs relais publics peuvent faire passer le trafic chiffré. Le résultat n'est jamais enregistré par l'organisateur ; le participant garde son prénom et un jeton dans son appareil pour retrouver son tirage s'il recharge la page.</p>
       </section>
+      </div>
     </main>
 
     <footer class="foot">
@@ -62,6 +112,21 @@
         <form method="dialog">
           <button type="submit" class="btn">Fermer</button>
         </form>
+      </div>
+    </dialog>
+
+    <dialog id="qr-dialog" aria-labelledby="qr-title">
+      <div class="dialog-body">
+        <h2 id="qr-title">QR code</h2>
+        <p id="qr-text"></p>
+        <div id="qr-code" class="qr"></div>
+        <p id="qr-status" role="status" class="hint"></p>
+        <div class="dialog-actions">
+          <button type="button" id="qr-copy" class="btn">Copier le lien</button>
+          <form method="dialog">
+            <button type="submit" class="btn">Fermer</button>
+          </form>
+        </div>
       </div>
     </dialog>
 

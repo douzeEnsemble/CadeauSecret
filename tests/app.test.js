@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { init } from '../js/app.js';
+import { qrMatrix, qrPath } from '../js/qr.js';
+import { readTicket, ticketUrl } from '../js/ticket.js';
 import { seeded } from './fixtures.js';
 
 const PAGE = readFileSync('index.html', 'utf8');
@@ -20,10 +22,12 @@ let doc;
 let storage;
 
 // Le vrai index.html, analysé à chaque test : la page et le code ne peuvent pas diverger.
-function start({ stored = {}, store, random = seeded(42) } = {}) {
+const BASE = 'https://exemple.test/CadeauSecret/';
+
+function start({ stored = {}, store, random = seeded(42), hash = '', clipboard = { writeText: vi.fn() } } = {}) {
   doc = new DOMParser().parseFromString(PAGE, 'text/html');
   storage = store === undefined ? fakeStorage(stored) : store;
-  init(doc, { storage, random });
+  init(doc, { storage, random, baseUrl: BASE, hash, clipboard });
 }
 
 const $ = (id) => doc.getElementById(id);
@@ -34,7 +38,9 @@ const fill = (names, exclusions = '') => {
   $('names').value = names;
   $('exclusions').value = exclusions;
 };
-const buttons = () => [...doc.querySelectorAll('#draws button')];
+const allButtons = () => [...doc.querySelectorAll('#draws button')];
+const buttons = () => allButtons().filter((button) => button.textContent.startsWith('Voir'));
+const qrButtons = () => allButtons().filter((button) => button.textContent.startsWith('QR code'));
 const saved = () => JSON.parse(storage.data['cs-state']);
 
 beforeEach(() => {
@@ -257,6 +263,203 @@ describe('erreurs', () => {
     fill('A\nB\nC', 'A - Z');
     submit();
     expect(hasError()).toEqual({ names: false, exclusions: true });
+  });
+});
+
+describe('QR code de chaque participant', () => {
+  const draws = (names = 'Alice\nBob\nChloé\nDavid') => {
+    start();
+    fill(names);
+    submit();
+  };
+  const receiverOf = (index) => {
+    click(buttons()[index]);
+    return $('reveal-text').textContent.split(' offre un cadeau à ')[1].slice(0, -1);
+  };
+
+  it('propose, pour chaque personne, un bouton « QR code de … » à côté de « Voir le tirage de … »', () => {
+    draws('Alice\nBob\nChloé');
+    expect(qrButtons().map((button) => button.textContent)).toEqual([
+      'QR code de Alice',
+      'QR code de Bob',
+      'QR code de Chloé',
+    ]);
+    expect([...doc.querySelectorAll('#draws li')].map((item) => item.children.length)).toEqual([2, 2, 2]);
+    expect(allButtons().every((button) => button.type === 'button' && button.className === 'btn')).toBe(true);
+    expect(doc.querySelector('#draws li').children[0].textContent).toBe('QR code de Alice');
+  });
+
+  it('ouvre la boîte avec le QR code du lien de cette personne', () => {
+    draws();
+    const receiver = receiverOf(0);
+    click(qrButtons()[0]);
+    expect($('qr-dialog').hasAttribute('open')).toBe(true);
+    expect($('qr-title').textContent).toBe('QR code de Alice');
+    expect($('qr-text').textContent).toBe('Alice scanne ce code avec son téléphone pour voir son tirage.');
+    expect($('qr-status').textContent).toBe('');
+    const svg = $('qr-code').querySelector('svg');
+    expect($('qr-code').children).toHaveLength(1);
+    expect(svg.getAttribute('aria-label')).toBe('QR code du tirage de Alice');
+    const url = ticketUrl(BASE, 'Alice', receiver);
+    expect(svg.querySelector('path').getAttribute('d')).toBe(qrPath(qrMatrix(url)));
+  });
+
+  it('chaque QR code porte le tirage de sa personne, et seulement le sien', () => {
+    draws();
+    const urls = [0, 1, 2, 3].map((index) => {
+      click(qrButtons()[index]);
+      return $('qr-code').querySelector('path').getAttribute('d');
+    });
+    expect(new Set(urls).size).toBe(4);
+  });
+
+  it('remplace le QR code précédent à chaque ouverture', () => {
+    draws();
+    click(qrButtons()[0]);
+    click(qrButtons()[1]);
+    expect($('qr-code').children).toHaveLength(1);
+    expect($('qr-title').textContent).toBe('QR code de Bob');
+  });
+
+  it('copie le lien du participant', async () => {
+    const clipboard = { writeText: vi.fn().mockResolvedValue() };
+    start({ clipboard });
+    fill('Alice\nBob\nChloé\nDavid');
+    submit();
+    const receiver = receiverOf(1);
+    click(qrButtons()[1]);
+    click($('qr-copy'));
+    await vi.waitFor(() => expect($('qr-status').textContent).toBe('Lien copié.'));
+    const url = clipboard.writeText.mock.calls[0][0];
+    expect(url).toBe(ticketUrl(BASE, 'Bob', receiver));
+    expect(readTicket(new URL(url).hash)).toEqual({ giver: 'Bob', receiver });
+  });
+
+  it('dit quand la copie est impossible', async () => {
+    start({ clipboard: { writeText: vi.fn().mockRejectedValue(new Error('refusé')) } });
+    fill('Alice\nBob\nChloé');
+    submit();
+    click(qrButtons()[0]);
+    click($('qr-copy'));
+    await vi.waitFor(() =>
+      expect($('qr-status').textContent).toBe('Copie impossible : scannez le QR code.'),
+    );
+  });
+
+  it('dit aussi la copie impossible quand le navigateur n’a pas de presse-papiers', async () => {
+    start({ clipboard: null });
+    fill('Alice\nBob\nChloé');
+    submit();
+    click(qrButtons()[0]);
+    click($('qr-copy'));
+    await vi.waitFor(() =>
+      expect($('qr-status').textContent).toBe('Copie impossible : scannez le QR code.'),
+    );
+  });
+
+  it('retire le QR code de la page à la fermeture de la boîte', () => {
+    draws();
+    click(qrButtons()[0]);
+    expect($('qr-code').children).toHaveLength(1);
+    $('qr-dialog').dispatchEvent(new Event('close'));
+    expect($('qr-code').children).toHaveLength(0);
+  });
+
+  it('un clic sur le fond ferme la boîte du QR code, un clic dedans non', () => {
+    draws();
+    click(qrButtons()[0]);
+    click($('qr-title'));
+    expect(HTMLDialogElement.prototype.close).not.toHaveBeenCalled();
+    click($('qr-dialog'));
+    expect(HTMLDialogElement.prototype.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('ne laisse aucun lien ni QR code dans la page tant qu’on n’en demande pas', () => {
+    draws();
+    expect(doc.body.innerHTML).not.toContain('#t=');
+    expect(doc.querySelector('svg')).toBeNull();
+    expect($('results').outerHTML).not.toContain('t=');
+    expect($('qr-code').children).toHaveLength(0);
+  });
+});
+
+describe('page ouverte par le lien d’un participant', () => {
+  const ticket = (giver = 'Alice', receiver = 'Bob') => ticketUrl('', giver, receiver);
+
+  it('affiche seulement l’espace de cette personne, sans révéler le tirage', () => {
+    start({ hash: ticket('Alice', 'Zorglub') });
+    expect($('organizer').hidden).toBe(true);
+    expect($('skip').hidden).toBe(true);
+    expect($('ticket').hidden).toBe(false);
+    expect($('restart').hidden).toBe(true);
+    expect($('alert').textContent).toBe('');
+    expect($('ticket-intro').textContent).toBe('Bonjour Alice. Personne d’autre que toi ne connaît ton tirage.'.replace('’', "'"));
+    expect($('ticket-toggle').getAttribute('aria-expanded')).toBe('false');
+    expect($('ticket-toggle').textContent).toBe('Voir mon tirage');
+    expect($('ticket-result').hidden).toBe(true);
+    expect(doc.body.textContent.replace(/\s+/g, ' ')).not.toContain('Zorglub');
+  });
+
+  it('révèle le tirage à la demande, puis le masque', () => {
+    start({ hash: ticket('Chloé', 'Jean-Paul') });
+    click($('ticket-toggle'));
+    expect($('ticket-toggle').getAttribute('aria-expanded')).toBe('true');
+    expect($('ticket-toggle').textContent).toBe('Masquer mon tirage');
+    expect($('ticket-result').hidden).toBe(false);
+    expect($('ticket-result').textContent).toBe('Tu offres un cadeau à Jean-Paul.');
+    click($('ticket-toggle'));
+    expect($('ticket-toggle').getAttribute('aria-expanded')).toBe('false');
+    expect($('ticket-toggle').textContent).toBe('Voir mon tirage');
+    expect($('ticket-result').hidden).toBe(true);
+    expect($('ticket-result').textContent).toBe('');
+    click($('ticket-toggle'));
+    expect($('ticket-result').textContent).toBe('Tu offres un cadeau à Jean-Paul.');
+  });
+
+  it('donne le focus au titre', () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    start({ hash: ticket() });
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus.mock.contexts[0].id).toBe('ticket-title');
+    focus.mockRestore();
+  });
+
+  it('n’active ni le tirage ni la saisie mémorisée', () => {
+    start({ hash: ticket(), stored: { 'cs-state': JSON.stringify({ names: 'A\nB\nC', exclusions: '' }) } });
+    expect($('names').value).toBe('');
+    fill('A\nB\nC');
+    submit();
+    expect($('results').hidden).toBe(true);
+    expect(storage.data['cs-state']).toContain('"names":"A\\nB\\nC","exclusions":""');
+    expect(Object.keys(storage.data)).toEqual(['cs-state']);
+  });
+
+  it('garde le thème et les réglages d’accessibilité', () => {
+    start({ hash: ticket(), stored: { 'cs-theme': 'dark' } });
+    expect(doc.documentElement.getAttribute('data-theme')).toBe('dark');
+    click($('theme'));
+    expect(storage.data['cs-theme']).toBe('system');
+  });
+
+  it('refuse un lien abîmé avec une alerte et un moyen de recommencer', () => {
+    for (const hash of ['#t=', '#t=***', '#t=bm9uIGpzb24']) {
+      start({ hash });
+      expect($('alert').textContent).toBe(
+        'Ce lien est incomplet ou abîmé. Demandez son QR code à la personne qui a fait le tirage.',
+      );
+      expect($('restart').hidden).toBe(false);
+      expect($('ticket').hidden).toBe(true);
+      expect($('organizer').hidden).toBe(true);
+      expect($('skip').hidden).toBe(true);
+    }
+  });
+
+  it('ignore un fragment qui n’est pas un lien de tirage', () => {
+    start({ hash: '#haut', stored: { 'cs-state': JSON.stringify({ names: 'A\nB\nC', exclusions: '' }) } });
+    expect($('organizer').hidden).toBe(false);
+    expect($('skip').hidden).toBe(false);
+    expect($('ticket').hidden).toBe(true);
+    expect($('names').value).toBe('A\nB\nC');
   });
 });
 

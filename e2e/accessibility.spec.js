@@ -475,6 +475,7 @@ test.describe('mode en direct', () => {
     await expect(page.getByRole('heading', { name: 'Salle ouverte' })).toBeFocused();
     expect(await violations(page)).toEqual([]);
 
+    await expect(page.locator('#draw-form')).toBeHidden();
     const code = await page.locator('#live-code').textContent();
     const names = ['Alice', 'Bob', 'Chloé'];
     const guests = [];
@@ -496,6 +497,10 @@ test.describe('mode en direct', () => {
 
     await page.getByRole('button', { name: 'Lancer le tirage' }).click();
     await expect(page.locator('#live-status')).toHaveText('Tirage envoyé à 3 personnes.');
+    // Tirage lancé : plus rien à partager ni à régler, et le tirage classique reste replié.
+    for (const selector of ['#live-qr', '#live-copy', '#live-exclusions', '#live-start', '#draw-form']) {
+      await expect(page.locator(selector)).toBeHidden();
+    }
     for (const guest of guests) {
       await guest.bringToFront();
       await expect(guest.getByRole('heading', { name: 'Ton tirage' })).toBeFocused();

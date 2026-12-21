@@ -28,12 +28,23 @@ export function initHost(doc, { loadPeer, random, baseUrl, clipboard }) {
         return item;
       }),
     );
-    $('live-status').textContent = `${names.length} inscrit${names.length > 1 ? 's' : ''}.`;
+    $('live-announce').textContent = `${names.length} inscrit${names.length > 1 ? 's' : ''}.`;
   };
 
+  // Salle ouverte : le tirage classique cède la place (un seul mode à la fois).
   const show = (room) => {
     $('live-open').hidden = room;
     $('live-room').hidden = !room;
+    $('classic').hidden = room;
+    $('classic-note').hidden = !room;
+  };
+
+  // Une fois le tirage lancé, plus personne ne s'inscrit : le QR code, le lien et les paires s'effacent.
+  const launched = (done) => {
+    $('live-room-title').textContent = done ? 'Tirage lancé' : 'Salle ouverte';
+    for (const id of ['live-start', 'live-code-line', 'live-qr', 'live-copy', 'live-exclusions-field']) {
+      $(id).hidden = done;
+    }
   };
 
   const close = () => {
@@ -42,7 +53,7 @@ export function initHost(doc, { loadPeer, random, baseUrl, clipboard }) {
     $('live-qr').replaceChildren();
     $('live-people').replaceChildren();
     exclusions.value = '';
-    $('live-start').hidden = false;
+    launched(false);
     show(false);
     $('live-open').focus();
   };
@@ -127,7 +138,7 @@ export function initHost(doc, { loadPeer, random, baseUrl, clipboard }) {
       return;
     }
     for (const [connection, message] of result.deliveries) session.connections.get(connection).send(message);
-    $('live-start').hidden = true;
+    launched(true);
     $('live-status').textContent = `Tirage envoyé à ${result.deliveries.length} personnes.`;
     $('live-room-title').focus();
   });
@@ -154,7 +165,14 @@ export function initGuest(doc, { loadPeer, random, storage, code, showTicket }) 
     $('guest-status').textContent = text;
   };
 
+  // Inscrit et en attente du tirage : le titre le dit, et un point pulse près du message.
+  const waiting = (on) => {
+    $('guest-title').textContent = on ? 'Tu es inscrit·e' : 'Rejoindre le tirage';
+    $('guest-status').classList.toggle('waiting', on);
+  };
+
   const fail = (text) => {
+    waiting(false);
     alert.textContent = text;
     $('guest-form').hidden = false;
   };
@@ -189,6 +207,7 @@ export function initGuest(doc, { loadPeer, random, storage, code, showTicket }) 
       // Fermeture après l'inscription et avant le tirage : le téléphone a perdu la salle.
       connection.on('close', () => {
         if (mine === current && $('guest-form').hidden && !$('guest').hidden) {
+          waiting(false);
           status('Connexion perdue. Recharge la page pour te reconnecter.');
         }
       });
@@ -199,6 +218,7 @@ export function initGuest(doc, { loadPeer, random, storage, code, showTicket }) 
     const type = data?.type;
     if (type === 'joined') {
       writeItem(storage, key, JSON.stringify({ name, token }));
+      waiting(true);
       status(`Bonjour ${name}, tu es inscrit·e. Garde cette page ouverte : ton tirage arrive quand l’organisateur le lance.`);
     } else if (type === 'rejected') {
       writeItem(storage, key, JSON.stringify({ token }));

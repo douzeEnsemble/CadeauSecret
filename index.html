@@ -46,6 +46,7 @@
       </section>
 
       <div id="organizer">
+      <div id="classic">
       <p class="lead">Tout le monde est là ? Saisissez les prénoms, puis montrez à chacun son QR code. Chacun chez soi, sur son téléphone ? Ouvrez plutôt <a href="#live-title">une salle en direct</a>.</p>
       <form id="draw-form" novalidate>
         <div class="field">
@@ -62,7 +63,7 @@
         <p id="redraw-hint" class="hint" hidden>Refaire un tirage remplace celui-ci : les QR codes déjà montrés ne seront plus valables.</p>
       </form>
 
-      <p id="status" role="status" class="count"></p>
+      <p id="status" role="status" class="sr-only"></p>
       <noscript><p class="box">Le tirage demande JavaScript pour fonctionner.</p></noscript>
 
       <section id="results" class="box" aria-labelledby="results-title" hidden>
@@ -70,6 +71,8 @@
         <p>Montrez à chaque personne son QR code : elle le scanne avec son téléphone et voit son tirage, et seulement le sien. Sans téléphone, utilisez « Voir » et passez l'appareil.</p>
         <ul id="draws" class="draws"></ul>
       </section>
+      </div>
+      <p id="classic-note" class="lead" hidden>Une salle est ouverte : fermez-la pour faire un tirage sur cet appareil.</p>
 
       <section id="live" class="box" aria-labelledby="live-title">
         <h2 id="live-title">Mode en direct</h2>
@@ -77,13 +80,14 @@
         <button type="button" id="live-open" class="btn">Ouvrir une salle</button>
         <div id="live-room" hidden>
           <h3 id="live-room-title" tabindex="-1">Salle ouverte</h3>
-          <p>Code de la salle : <strong id="live-code" class="live-code"></strong></p>
+          <p id="live-code-line">Code de la salle : <strong id="live-code" class="live-code"></strong></p>
           <div id="live-qr" class="qr"></div>
           <button type="button" id="live-copy" class="btn">Copier le lien</button>
           <p id="live-status" role="status" class="hint"></p>
+          <p id="live-announce" role="status" class="sr-only"></p>
           <h4 id="live-people-title">Inscrits (<span id="live-count">0</span>)</h4>
           <ul id="live-people" class="people" aria-labelledby="live-people-title"></ul>
-          <div class="field">
+          <div id="live-exclusions-field" class="field">
             <label class="field-label" for="live-exclusions">Paires à éviter (facultatif)</label>
             <textarea id="live-exclusions" rows="3" autocomplete="off" aria-describedby="live-exclusions-hint"></textarea>
             <p id="live-exclusions-hint" class="hint">Une paire par ligne, « Alice - Bob », avec deux personnes inscrites.</p>

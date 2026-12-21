@@ -64,6 +64,11 @@
   box-sizing: border-box;
 }
 
+/* L'attribut hidden doit toujours gagner sur un display de classe (.field, .btn…). */
+[hidden] {
+  display: none !important;
+}
+
 /* Animations réduites : réglage du système ou de la page (A11Y-07). */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -128,12 +133,12 @@ a {
   text-decoration: underline;
 }
 
-/* Mise en page : colonne centrée, marges qui respectent les encoches (safe-area). */
+/* Mise en page : une seule colonne de lecture, centrée, marges qui respectent les encoches (safe-area). */
 .top,
 main,
 .foot {
   width: 100%;
-  max-width: 75rem;
+  max-width: 48rem;
   margin-inline: auto;
   padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
 }
@@ -172,7 +177,7 @@ h1 {
 .prefs {
   position: absolute;
   top: calc(1rem + env(safe-area-inset-top));
-  right: max(1rem, env(safe-area-inset-right), calc((100vw - 75rem) / 2 + 1rem));
+  right: max(1rem, env(safe-area-inset-right), calc((100vw - 48rem) / 2 + 1rem));
   z-index: 10;
 }
 
@@ -244,6 +249,12 @@ textarea {
   }
 }
 
+/* Un titre qui reçoit le focus par programme (résultat, tirage) n'est pas une commande : cadre discret, pas rouge. */
+[tabindex="-1"]:focus-visible {
+  outline: 2px dotted var(--mut);
+  outline-offset: 4px;
+}
+
 /* Les boutons fixes en bas ne masquent jamais l'élément qui prend le focus (WCAG 2.4.11). */
 html {
   scroll-padding-bottom: 8rem;
@@ -304,12 +315,6 @@ textarea[aria-invalid] {
   border-radius: 0.5rem;
   color: var(--err);
   font-weight: 600;
-}
-
-.count {
-  margin: 0.75rem 0;
-  color: var(--mut);
-  font-size: 0.9rem;
 }
 
 /* Résultat et notes. */
@@ -567,4 +572,22 @@ dialog::backdrop {
 /* Les actions restent à droite, que « déjà vu » soit affiché ou non. */
 .draws li .btn:first-of-type {
   margin-left: auto;
+}
+
+/* Participant inscrit, en attente du tirage : un point qui pulse (figé si animations réduites). */
+.waiting::before {
+  content: "";
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.6rem;
+  background: var(--primary);
+  border-radius: 50%;
+  animation: waiting 1.4s ease-in-out infinite;
+}
+
+@keyframes waiting {
+  50% {
+    opacity: 0.25;
+  }
 }

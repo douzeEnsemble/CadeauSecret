@@ -54,8 +54,8 @@ export function parseJoin(data) {
 // Motifs de refus d'une inscription, avec leur message pour le participant.
 export const REJECTIONS = {
   invalid: 'Le nom saisi n’est pas valide.',
-  duplicate: 'Ce prénom est déjà pris dans la salle : ajoutez une initiale.',
-  started: 'Le tirage a déjà été lancé : demandez à l’organisateur de refaire une salle.',
+  duplicate: 'Ce prénom est déjà pris dans la salle : ajoute une initiale.',
+  started: 'Le tirage a déjà été lancé : demande à l’organisateur de refaire une salle.',
   full: `La salle est pleine (${MAX_PARTICIPANTS} participants).`,
 };
 

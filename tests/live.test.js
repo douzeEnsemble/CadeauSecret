@@ -274,7 +274,7 @@ describe('inscription et tirage', () => {
     const peer = [...network.peers.values()].find((p) => p.id.startsWith('anon-'));
     peer.lastConnection.drop();
     await flush();
-    expect(g.$('guest-status').textContent).toBe('Connexion perdue. Rechargez la page pour vous reconnecter.');
+    expect(g.$('guest-status').textContent).toBe('Connexion perdue. Recharge la page pour te reconnecter.');
   });
 
   it('ne parle pas de connexion perdue après le tirage, ni après un refus', async () => {
@@ -307,7 +307,7 @@ describe('inscription et tirage', () => {
     submit(second.doc);
     await flush();
     expect(focus).toHaveBeenCalled();
-    expect(second.$('alert').textContent).toBe('Ce prénom est déjà pris dans la salle : ajoutez une initiale.');
+    expect(second.$('alert').textContent).toBe('Ce prénom est déjà pris dans la salle : ajoute une initiale.');
     expect(second.$('guest-form').hidden).toBe(false);
     expect(second.$('guest-name').getAttribute('aria-invalid')).toBe('true');
     expect(second.$('guest-status').textContent).toBe('');
@@ -328,7 +328,7 @@ describe('inscription et tirage', () => {
     expect(event.defaultPrevented).toBe(true);
     expect(focus).toHaveBeenCalled();
     await flush();
-    expect(g.$('alert').textContent).toBe('Saisissez votre prénom.');
+    expect(g.$('alert').textContent).toBe('Saisis ton prénom.');
     expect(g.$('guest-name').getAttribute('aria-invalid')).toBe('true');
     expect(host.$('live-count').textContent).toBe('0');
     g.$('guest-name').value = 'Alice';
@@ -414,7 +414,7 @@ describe('inscription et tirage', () => {
     await flush();
     const late = await guest(host, 'Dan');
     expect(late.$('alert').textContent).toBe(
-      'Le tirage a déjà été lancé : demandez à l’organisateur de refaire une salle.',
+      'Le tirage a déjà été lancé : demande à l’organisateur de refaire une salle.',
     );
   });
 });
@@ -500,7 +500,7 @@ describe('page du participant', () => {
     submit(g.doc);
     await flush();
     expect(g.$('alert').textContent).toBe(
-      'Cette salle est introuvable ou fermée. Vérifiez le lien auprès de l’organisateur.',
+      'Cette salle est introuvable ou fermée. Vérifie le lien auprès de l’organisateur.',
     );
     expect(g.$('guest-form').hidden).toBe(false);
   });
@@ -512,7 +512,7 @@ describe('page du participant', () => {
     await flush();
     const peer = [...network.peers.values()].find((p) => p.id.startsWith('anon-'));
     peer.events.emit('error', { type: 'network' });
-    expect(g.$('alert').textContent).toBe('Connexion impossible (network). Réessayez.');
+    expect(g.$('alert').textContent).toBe('Connexion impossible (network). Réessaie.');
   });
 
   it('dit quand PeerJS ne se charge pas', async () => {
@@ -521,7 +521,7 @@ describe('page du participant', () => {
     submit(g.doc);
     await flush();
     expect(g.$('alert').textContent).toBe(
-      'Le mode en direct n’a pas pu se charger : vérifiez votre connexion et réessayez.',
+      'Le mode en direct n’a pas pu se charger : vérifie ta connexion et réessaie.',
     );
     expect(g.$('guest-form').hidden).toBe(false);
   });
@@ -563,7 +563,7 @@ describe('page du participant', () => {
     const g = page({ hash: '#r=nope' });
     expect(g.$('organizer').hidden).toBe(true);
     expect(g.$('guest').hidden).toBe(true);
-    expect(g.$('alert').textContent).toBe('Ce lien de salle est incomplet ou abîmé. Demandez-le à l’organisateur.');
+    expect(g.$('alert').textContent).toBe('Ce lien de salle est incomplet ou abîmé. Demande-le à l’organisateur.');
     expect(g.$('restart').hidden).toBe(false);
   });
 });

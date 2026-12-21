@@ -37,6 +37,8 @@ En groupe (famille, amis), l'organisateur montre un QR code à chacun, ou ouvre 
 - Fait partie d'une seule famille douzeEnsemble, reconnaissable d'un produit à l'autre.
 - La référence est l'identité actuelle du site douzeensemble.fr (dépôt `Website`) : monogramme, orange de marque, police Bricolage Grotesque auto-hébergée. L'application s'aligne dessus au fil des chantiers ; son apparence actuelle n'est pas forcément conforme.
 - Interface en français.
+- **Logo** : `img/logo.svg`, un paquet cadeau blanc à serrure sur carré arrondi rouge (`#b3261e`, l'accent de l'application). Le paquet dit le cadeau, la serrure dit le secret. Le même dessin sert de favicon (`img/favicon.svg`) et d'icône iPhone (`img/apple-touch-icon.png`, carré plein de 180 px). Pas de mascotte, pas de dégradé : un seul objet, une seule couleur d'accent, comme le reste de la famille.
+- **Émoticône** : 🎁 (U+1F381). Pour parler de l'application hors de l'interface (messages, partages, README) ; jamais dans l'interface elle-même, la famille évite les emojis (`DESIGN.md` du dépôt `Website`).
 
 ## Evidence on Hand
 

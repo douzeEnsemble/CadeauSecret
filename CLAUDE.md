@@ -71,6 +71,7 @@ Cible WCAG 2.2 AA (A11Y-01 à 11). Choix à connaître, avec leur raison :
 - Version affichée (VER-09) : dernier tag `v*`, lu à la construction par `.github/scripts/app-version.mjs` (identique partout) ; `scripts/build-site.js` (`injectVersion`) remplace le marqueur du pied de page. `pages.yml` fait un checkout en `fetch-depth: 0` et attend la release du commit (`.github/scripts/wait-release.sh`), sans quoi la page affiche `dev`. Les tests figent la valeur.
 - `qrcode-generator` est la seule dépendance d'exécution (MIT) : Dependabot et l'audit de production la couvrent ; elle est copiée telle quelle dans le site, hors couverture et mutation.
 - Mises à jour : Dependabot (une PR par semaine, SEC-02), `node-updates.yml` et `major-updates.yml` (secret `UPDATE_TOKEN`, UPD-02).
+- **`UPDATE_TOKEN`** (UPD-02) : secret de l'organisation `douzeEnsemble`, lu par les deux workflows ci-dessus. Une PR ouverte avec `GITHUB_TOKEN` ne déclenche pas la CI, d'où un jeton dédié. C'est un jeton fine-grained dont le **propriétaire est l'organisation** (pas `RenaudDouze` : il pouvait lire le dépôt mais pas y écrire, erreur 403 à la poussée), avec Contents, Pull requests et **Workflows** en lecture et écriture (la montée de Node réécrit `.github/workflows/*.yml`). Un jeton n'a qu'un propriétaire : les dépôts sous `RenaudDouze` ont leur propre secret. Il expire (1 an au plus) : le renouveler avant, sinon les workflows échouent à l'étape qui pousse. Vérifié le 2026-12-21 : « Montée de version de Node » a ouvert une PR dont la CI s'est déclenchée. « Montées majeures npm » n'a pas encore eu de paquet à pousser, sa poussée reste à confirmer au premier cas.
 
 ## Pièges locaux
 
@@ -93,5 +94,4 @@ Cible WCAG 2.2 AA (A11Y-01 à 11). Choix à connaître, avec leur raison :
 ## Écarts au guide
 
 - **A11Y-10** : la revue manuelle au lecteur d'écran (NVDA ou VoiceOver) n'a pas été faite, voir `doc/accessibilite.md`.
-- **UPD-02** : les workflows de mise à jour lisent `secrets.UPDATE_TOKEN`, supposé défini au niveau de l'organisation `douzeEnsemble` ; non vérifié (droits insuffisants pour lister les secrets de l'organisation). Sans lui, leurs PR n'ont pas de CI.
 - Règles sans objet pour un site statique : LINT-02 / CI-02 (pas de TypeScript), PWA-*, CD-03 à CD-06 (pas de Worker), SEC-06, MUT-04/05 (un seul job de mutation).

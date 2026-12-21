@@ -100,7 +100,7 @@ export function init(doc, { storage, random, baseUrl, hash, clipboard, loadPeer 
       'Voir',
       () => {
         $('reveal-title').textContent = giver;
-        announce(doc, $('reveal-text'), `${giver} offre un cadeau à `, receiver);
+        announce(doc, $('reveal-text'), 'Tu offres un cadeau à ', receiver);
         markSeen();
         reveal.showModal();
       },

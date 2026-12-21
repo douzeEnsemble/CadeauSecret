@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   PAGE,
   SITE_FILES,
+  VENDOR,
   VERSION_PLACEHOLDER,
   buildSite,
   injectVersion,
@@ -20,6 +21,10 @@ function fakeRepo() {
   writeFileSync(join(root, 'img', 'favicon.svg'), 'svg');
   writeFileSync(join(root, 'tests', 'x.test.js'), 'test');
   writeFileSync(join(root, 'package.json'), '{}');
+  mkdirSync(join(root, 'node_modules', 'qrcode-generator', 'dist'), { recursive: true });
+  writeFileSync(join(root, 'node_modules', 'qrcode-generator', 'dist', 'qrcode.mjs'), 'qr');
+  mkdirSync(join(root, 'node_modules', 'peerjs', 'dist'), { recursive: true });
+  writeFileSync(join(root, 'node_modules', 'peerjs', 'dist', 'peerjs.min.js'), 'peer');
   return root;
 }
 
@@ -27,6 +32,16 @@ describe('SITE_FILES', () => {
   it('liste les fichiers publiés', () => {
     expect(SITE_FILES).toEqual(['index.html', 'style.css', 'js', 'img', 'fonts']);
     expect(PAGE).toBe('index.html');
+  });
+});
+
+describe('VENDOR', () => {
+  it('copie le générateur de QR code, que l’importmap de la page résout', () => {
+    expect(VENDOR).toEqual([
+      ['node_modules/qrcode-generator/dist/qrcode.mjs', 'vendor/qrcode.mjs'],
+      ['node_modules/peerjs/dist/peerjs.min.js', 'vendor/peerjs.min.js'],
+    ]);
+    expect(readFileSync('index.html', 'utf8')).toContain('"qrcode-generator": "./vendor/qrcode.mjs"');
   });
 });
 
@@ -59,6 +74,9 @@ describe('buildSite', () => {
     expect(readFileSync(join(out, 'style.css'), 'utf8')).toBe('css');
     expect(readFileSync(join(out, 'js', 'main.js'), 'utf8')).toBe('js');
     expect(readFileSync(join(out, 'img', 'favicon.svg'), 'utf8')).toBe('svg');
+    expect(readFileSync(join(out, 'vendor', 'qrcode.mjs'), 'utf8')).toBe('qr');
+    expect(readFileSync(join(out, 'vendor', 'peerjs.min.js'), 'utf8')).toBe('peer');
+    expect(existsSync(join(out, 'node_modules'))).toBe(false);
     expect(existsSync(join(out, 'tests'))).toBe(false);
     expect(existsSync(join(out, 'package.json'))).toBe(false);
     expect(readFileSync(join(root, 'index.html'), 'utf8')).toBe(

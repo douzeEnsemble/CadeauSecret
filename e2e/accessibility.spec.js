@@ -87,6 +87,8 @@ test('clavier : le tirage se fait sans souris et rend le focus au résultat', as
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Résultat du tirage' })).toBeFocused();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'QR code de Alice' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Voir le tirage de Alice' })).toBeFocused();
 });
 
@@ -173,6 +175,131 @@ test('tirage : une paire à éviter n’est jamais tirée', async ({ page }) => 
   }
 });
 
+// Le lien d'un participant, copié depuis la boîte du QR code (le presse-papiers est autorisé pour ce test).
+async function ticketLink(page, giver) {
+  await page.getByRole('button', { name: `QR code de ${giver}` }).click();
+  await page.getByRole('button', { name: 'Copier le lien' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Lien copié.' })).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  await page.keyboard.press('Escape');
+  return link;
+}
+
+test.describe('QR code par participant', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+
+  test('le lien de chaque QR code mène au tirage de cette personne, qui voit le même que l’organisateur', async ({ page, context }) => {
+    await ready(page);
+    // Des noms qui n'apparaissent pas dans les textes de la page (l'aide cite « Alice - Bob »).
+    const names = ['Anaïs', 'Basile', 'Chloé', 'Dorian'];
+    await drawFor(page, names.join('\n'));
+    for (const giver of names) {
+      await page.getByRole('button', { name: `Voir le tirage de ${giver}` }).click();
+      const shown = (await page.locator('#reveal-text').innerText()).replace(`${giver} offre un cadeau à `, '').replace('.', '');
+      await page.keyboard.press('Escape');
+
+      const link = await ticketLink(page, giver);
+      const guest = await context.newPage();
+      // Un téléphone par participant : le stockage du contexte est partagé, il ne doit pas inscrire le suivant.
+      await guest.addInitScript(() => localStorage.clear());
+      await guest.goto(link);
+      await expect(guest.getByRole('heading', { name: 'Ton tirage' })).toBeFocused();
+      await expect(guest.getByText(`Bonjour ${giver}.`)).toBeVisible();
+      await expect(guest.getByRole('textbox')).toHaveCount(0);
+      await expect(guest.locator('body')).not.toContainText(shown);
+      await guest.getByRole('button', { name: 'Voir mon tirage' }).click();
+      await expect(guest.getByText(`Tu offres un cadeau à ${shown}.`)).toBeVisible();
+      await guest.getByRole('button', { name: 'Masquer mon tirage' }).click();
+      await expect(guest.locator('body')).not.toContainText(shown);
+      await guest.close();
+    }
+  });
+
+  test('le QR code est un vrai QR code nommé, sans texte lisible, retiré à la fermeture', async ({ page }) => {
+    await ready(page);
+    await drawFor(page);
+    await page.getByRole('button', { name: 'QR code de Alice' }).click();
+    const qr = page.getByRole('img', { name: 'QR code du tirage de Alice' });
+    await expect(qr).toBeVisible();
+    const box = await qr.boundingBox();
+    expect(Math.abs(box.width - box.height)).toBeLessThan(1);
+    expect(box.width).toBeGreaterThan(150);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('img', { name: /QR code/ })).toHaveCount(0);
+    expect(await page.content()).not.toContain('#t=');
+  });
+
+  test('axe : aucune violation avec la boîte du QR code ouverte', async ({ page }) => {
+    await ready(page);
+    await drawFor(page);
+    await page.getByRole('button', { name: 'QR code de Alice' }).click();
+    await expect(page.getByRole('dialog', { name: 'QR code de Alice' })).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  });
+
+  test('clavier : la boîte du QR code garde le focus, se ferme avec Échap et le rend', async ({ page }) => {
+    await ready(page);
+    await drawFor(page);
+    const trigger = page.getByRole('button', { name: 'QR code de Alice' });
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'QR code de Alice' });
+    await expect(dialog).toBeVisible();
+    for (let i = 0; i < 4; i += 1) {
+      await page.keyboard.press('Tab');
+      expect(
+        await dialog.evaluate((node) => node.contains(document.activeElement) || document.activeElement === document.body),
+      ).toBe(true);
+    }
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+});
+
+test.describe('page d’un participant', () => {
+  const link = '/#t=WyJBbGljZSIsIkJvYiJd';
+
+  test('axe : aucune violation, tirage masqué puis révélé', async ({ page }) => {
+    await page.goto(link);
+    await expect(page.getByRole('heading', { name: 'Ton tirage' })).toBeFocused();
+    expect(await violations(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Voir mon tirage' }).click();
+    await expect(page.getByText('Tu offres un cadeau à Bob.')).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  });
+
+  test('clavier : le tirage se révèle sans souris, l’état est annoncé', async ({ page }) => {
+    await page.goto(link);
+    // Le focus part du titre : la touche Tab mène directement au bouton, sans repasser par les préférences.
+    await page.keyboard.press('Tab');
+    const toggle = page.getByRole('button', { name: 'Voir mon tirage' });
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Masquer mon tirage' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('lien abîmé : message en alerte et moyen de recommencer', async ({ page }) => {
+    await page.goto('/#t=abc');
+    await expect(page.getByRole('alert')).toContainText('Ce lien est incomplet ou abîmé.');
+    await expect(page.getByRole('link', { name: 'Faire un nouveau tirage' })).toBeVisible();
+    await expect(page.getByRole('textbox')).toHaveCount(0);
+    expect(await violations(page)).toEqual([]);
+  });
+
+  test('reflow : aucun défilement horizontal à 320 px, texte plus grand compris', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto(link);
+    await page.getByRole('button', { name: 'Accessibilité' }).click();
+    await page.getByRole('checkbox', { name: /Texte plus grand/ }).check();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Voir mon tirage' }).click();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
+
 test('mémoire : la liste saisie survit au rechargement, pas le résultat', async ({ page }) => {
   await ready(page);
   await drawFor(page, 'Alice\nBob\nChloé');
@@ -227,7 +354,7 @@ test('reflow : texte plus grand à 320 px, la page ne défile toujours pas en ho
 test('cibles : les boutons principaux font au moins 44 px', async ({ page }) => {
   await ready(page);
   await drawFor(page);
-  for (const name of ['Apparence et accessibilité', 'Tirer au sort', 'Voir le tirage de Alice']) {
+  for (const name of ['Apparence et accessibilité', 'Tirer au sort', 'Voir le tirage de Alice', 'QR code de Alice']) {
     const box = await page.getByRole('button', { name }).boundingBox();
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
@@ -260,4 +387,119 @@ test('structure : une langue, un titre de page, un seul h1, des repères', async
   await expect(page.getByRole('banner')).toHaveCount(1);
   await expect(page.getByRole('main')).toHaveCount(1);
   await expect(page.getByRole('contentinfo')).toHaveCount(1);
+});
+
+// Mode en direct : un faux PeerJS (BroadcastChannel entre onglets du même contexte) remplace le
+// service public, pour que le test ne dépende d'aucun réseau.
+const FAKE_PEER = () => {
+  const bus = new BroadcastChannel('fake-peer');
+  const listeners = new Map();
+  let counter = 0;
+  bus.onmessage = ({ data }) => listeners.get(data.to)?.(data);
+  window.peerjs = {
+    Peer: class {
+      constructor(id) {
+        this.id = id ?? `g${Math.random().toString(36).slice(2)}${counter++}`;
+        this.handlers = {};
+        listeners.set(this.id, (m) => this.receive(m));
+        setTimeout(() => this.handlers.open?.(this.id));
+      }
+
+      on(type, handler) {
+        this.handlers[type] = handler;
+      }
+
+      receive(m) {
+        if (m.kind === 'connect') {
+          const connection = this.link(m.from);
+          this.handlers.connection?.(connection);
+          bus.postMessage({ to: m.from, from: this.id, kind: 'accepted' });
+        } else if (m.kind === 'accepted') {
+          this.outgoing.handlers.open?.();
+        } else if (m.kind === 'data') {
+          this.links?.get(m.from)?.handlers.data?.(m.payload);
+        }
+      }
+
+      link(remote) {
+        this.links ??= new Map();
+        const id = this.id;
+        const connection = {
+          peer: remote,
+          handlers: {},
+          on(type, handler) {
+            connection.handlers[type] = handler;
+          },
+          send: (payload) => bus.postMessage({ to: remote, from: id, kind: 'data', payload }),
+        };
+        this.links.set(remote, connection);
+        return connection;
+      }
+
+      connect(remote) {
+        this.outgoing = this.link(remote);
+        bus.postMessage({ to: remote, from: this.id, kind: 'connect' });
+        return this.outgoing;
+      }
+
+      destroy() {}
+    },
+  };
+};
+
+test.describe('mode en direct', () => {
+  test('axe : salle ouverte, inscription, puis tirage reçu', async ({ context, page }) => {
+    await context.addInitScript(FAKE_PEER);
+    await ready(page);
+    expect(await violations(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Ouvrir une salle' }).click();
+    await expect(page.getByRole('heading', { name: 'Salle ouverte' })).toBeFocused();
+    expect(await violations(page)).toEqual([]);
+
+    const code = await page.locator('#live-code').textContent();
+    const names = ['Alice', 'Bob', 'Chloé'];
+    const guests = [];
+    for (const name of names) {
+      const guest = await context.newPage();
+      // Un téléphone par participant : le stockage du contexte est partagé, il ne doit pas inscrire le suivant.
+      await guest.addInitScript(() => localStorage.clear());
+      await guest.goto(`/#r=${code}`);
+      await guest.bringToFront();
+      await expect(guest.getByRole('heading', { name: 'Rejoindre le tirage' })).toBeFocused();
+      if (guests.length === 0) expect(await violations(guest)).toEqual([]);
+      await guest.getByRole('textbox', { name: 'Votre prénom' }).fill(name);
+      await guest.getByRole('button', { name: 'Rejoindre' }).click();
+      await expect(guest.locator('#guest-status')).toContainText(`Bonjour ${name}`);
+      guests.push(guest);
+    }
+    await expect(page.locator('#live-people li')).toHaveCount(3);
+    expect(await violations(page)).toEqual([]);
+
+    await page.getByRole('button', { name: 'Lancer le tirage' }).click();
+    await expect(page.locator('#live-status')).toHaveText('Tirage envoyé à 3 personnes.');
+    for (const guest of guests) {
+      await guest.bringToFront();
+      await expect(guest.getByRole('heading', { name: 'Ton tirage' })).toBeFocused();
+      await guest.getByRole('button', { name: 'Voir mon tirage' }).click();
+      await expect(guest.getByText(/Tu offres un cadeau à/)).toBeVisible();
+    }
+    expect(await violations(guests[0])).toEqual([]);
+  });
+
+  test('lien de salle abîmé : message en alerte et moyen de recommencer', async ({ page }) => {
+    await page.goto('/#r=nope');
+    await expect(page.getByRole('alert')).toContainText('Ce lien de salle est incomplet ou abîmé.');
+    await expect(page.getByRole('link', { name: 'Faire un nouveau tirage' })).toBeVisible();
+    expect(await violations(page)).toEqual([]);
+  });
+
+  test('reflow : aucun défilement horizontal à 320 px, salle ouverte', async ({ context, page }) => {
+    await context.addInitScript(FAKE_PEER);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await ready(page);
+    await page.getByRole('button', { name: 'Ouvrir une salle' }).click();
+    await expect(page.getByRole('heading', { name: 'Salle ouverte' })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
 });

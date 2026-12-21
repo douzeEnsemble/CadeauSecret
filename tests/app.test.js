@@ -437,8 +437,10 @@ describe('page ouverte par le lien d’un participant', () => {
   it('garde le thème et les réglages d’accessibilité', () => {
     start({ hash: ticket(), stored: { 'cs-theme': 'dark' } });
     expect(doc.documentElement.getAttribute('data-theme')).toBe('dark');
-    click($('theme'));
-    expect(storage.data['cs-theme']).toBe('system');
+    const light = doc.querySelector('[name="theme"][value="light"]');
+    light.checked = true;
+    fire(light, 'change');
+    expect(storage.data['cs-theme']).toBe('light');
   });
 
   it('refuse un lien abîmé avec une alerte et un moyen de recommencer', () => {
